@@ -19,9 +19,9 @@ public class CurrentUserProvider {
             try {
                 return Long.valueOf(jwtAuthentication.getToken().getSubject());
             } catch (NumberFormatException e) {
-                throw new AuthenticationCredentialsNotFoundException("Token invalido");
+                throw new AuthenticationCredentialsNotFoundException("Token inválido");
             }
         }
-        throw new AuthenticationCredentialsNotFoundException("Usuario nao autenticado");
+        throw new AuthenticationCredentialsNotFoundException("Usuário não autenticado");
     }
 }

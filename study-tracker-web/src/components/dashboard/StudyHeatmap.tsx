@@ -58,42 +58,43 @@ export default function StudyHeatmap() {
         <div className="h-32 animate-pulse rounded-lg bg-slate-100" aria-label="Carregando mapa de estudos" />
       ) : (
         <>
+          {/* Uma grade so: coluna 1 = dias da semana, depois uma coluna por semana. As colunas esticam
+              para ocupar a largura do card; abaixo da largura minima, a grade rola na horizontal (celular). */}
           <div ref={scrollRef} className="overflow-x-auto pb-2">
-            <div className="inline-flex gap-2">
-              <div className="grid grid-rows-[repeat(8,0.75rem)] gap-[3px] pt-0 text-[10px] leading-3 text-slate-400" aria-hidden>
-                <span />
-                {WEEKDAY_LABELS.map((label, i) => (
-                  <span key={i}>{label}</span>
-                ))}
-              </div>
-              <div>
-                <div className="relative mb-[3px] h-3 text-[10px] leading-3 text-slate-400" aria-hidden>
-                  {monthLabels.map((m) => (
-                    <span key={`${m.weekIndex}-${m.label}`} className="absolute" style={{ left: `${m.weekIndex * 15}px` }}>
-                      {m.label}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex gap-[3px]" role="img" aria-label={`Mapa de estudos: ${data.activeDays} dias estudados no último ano`}>
-                  {weeks.map((week, wi) => (
-                    <div key={wi} className="grid grid-rows-7 gap-[3px]">
-                      {week.map((day, di) =>
-                        day ? (
-                          <span
-                            key={day.date}
-                            title={describe(day, data.minStreakMinutes)}
-                            className={`h-3 w-3 rounded-[3px] ${levelClasses[day.level]} ${
-                              day.date === data.endDate ? 'ring-1 ring-slate-500' : ''
-                            }`}
-                          />
-                        ) : (
-                          <span key={`empty-${di}`} className="h-3 w-3" />
-                        ),
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div
+              role="img"
+              aria-label={`Mapa de estudos: ${data.activeDays} dias estudados no último ano`}
+              className="grid min-w-[820px] gap-[3px] text-[10px] leading-3 text-slate-400"
+              style={{ gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))` }}
+            >
+              {monthLabels.map((m) => (
+                <span
+                  key={`${m.weekIndex}-${m.label}`}
+                  className="whitespace-nowrap pb-0.5"
+                  style={{ gridColumn: m.weekIndex + 2, gridRow: 1 }}
+                >
+                  {m.label}
+                </span>
+              ))}
+              {WEEKDAY_LABELS.map((label, i) => (
+                <span key={`wd-${i}`} className="self-center pr-1.5" style={{ gridColumn: 1, gridRow: i + 2 }}>
+                  {label}
+                </span>
+              ))}
+              {weeks.map((week, wi) =>
+                week.map((day, di) =>
+                  day ? (
+                    <span
+                      key={day.date}
+                      title={describe(day, data.minStreakMinutes)}
+                      style={{ gridColumn: wi + 2, gridRow: di + 2 }}
+                      className={`aspect-square w-full rounded-[3px] ${levelClasses[day.level]} ${
+                        day.date === data.endDate ? 'ring-1 ring-slate-500' : ''
+                      }`}
+                    />
+                  ) : null,
+                ),
+              )}
             </div>
           </div>
 

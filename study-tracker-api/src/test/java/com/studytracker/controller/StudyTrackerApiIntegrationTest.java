@@ -242,7 +242,7 @@ class StudyTrackerApiIntegrationTest {
         mvc.perform(post("/api/study-logs").contentType(MediaType.APPLICATION_JSON)
                         .content(logJson(goalId, today().plusDays(2), 30, 0, 0)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("A data do estudo nao pode ser futura"));
+                .andExpect(jsonPath("$.message").value("A data do estudo não pode ser futura"));
 
         // acertos maiores que resolvidas
         mvc.perform(post("/api/study-logs").contentType(MediaType.APPLICATION_JSON)

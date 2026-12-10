@@ -146,7 +146,7 @@ function TimerPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">
-          Foco nesta sessão: <strong className="text-slate-700">{formatMinutes(Math.floor(focusMs / 60000))}</strong>
+          Foco nesta sessão: <strong className="text-slate-700">{formatMinutes(Math.round(focusMs / 60000))}</strong>
           {isPomodoro && state.completedPomodoros > 0 && <> · {'🍅'.repeat(Math.min(state.completedPomodoros, 8))}</>}
         </p>
       </div>

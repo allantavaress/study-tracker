@@ -51,7 +51,7 @@ public class ExportController {
                 String body = switch (type.toLowerCase(Locale.ROOT)) {
                     case "logs" -> exportService.logsToCsv(data.studyLogs());
                     case "goals" -> exportService.goalsToCsv(data.goals());
-                    default -> throw new BusinessException("Tipo de exportacao invalido: use 'logs' ou 'goals'");
+                    default -> throw new BusinessException("Tipo de exportação inválido: use 'logs' ou 'goals'");
                 };
                 yield ResponseEntity.ok()
                         .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -59,7 +59,7 @@ public class ExportController {
                         .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                         .body((UTF8_BOM + body).getBytes(StandardCharsets.UTF_8));
             }
-            default -> throw new BusinessException("Formato de exportacao invalido: use 'json' ou 'csv'");
+            default -> throw new BusinessException("Formato de exportação inválido: use 'json' ou 'csv'");
         };
     }
 

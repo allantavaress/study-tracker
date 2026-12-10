@@ -128,7 +128,7 @@ public class StudyLogService {
                                                      LocalDate startDate, LocalDate endDate,
                                                      Pageable pageable) {
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new BusinessException("A data inicial nao pode ser posterior a data final");
+            throw new BusinessException("A data inicial não pode ser posterior à data final");
         }
         Long userId = currentUser.getUserId();
 
@@ -157,7 +157,7 @@ public class StudyLogService {
 
     private StudyLog findOwned(Long id) {
         StudyLog log = studyLogRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Registro de estudo nao encontrado: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de estudo não encontrado: " + id));
         // Garante que o registro pertence a uma meta do usuario corrente.
         goalService.findOwned(log.getGoal().getId());
         return log;
@@ -165,12 +165,12 @@ public class StudyLogService {
 
     private void validate(StudyLogRequestDTO dto) {
         if (dto.studyDate().isAfter(LocalDate.now(clock))) {
-            throw new BusinessException("A data do estudo nao pode ser futura");
+            throw new BusinessException("A data do estudo não pode ser futura");
         }
         int done = dto.questionsDone() == null ? 0 : dto.questionsDone();
         int right = dto.questionsRight() == null ? 0 : dto.questionsRight();
         if (right > done) {
-            throw new BusinessException("Questoes acertadas nao podem exceder as questoes resolvidas");
+            throw new BusinessException("Questões acertadas não podem exceder as questões resolvidas");
         }
     }
 

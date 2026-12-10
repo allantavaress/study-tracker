@@ -11,14 +11,14 @@ import jakarta.validation.constraints.Size;
 
 /** Atualiza titulo, categoria (opcional), prazo ou valor alvo. O tipo de metrica nao pode mudar. */
 public record GoalUpdateRequestDTO(
-        @NotBlank(message = "O titulo e obrigatorio")
-        @Size(max = 150, message = "O titulo deve ter no maximo 150 caracteres")
+        @NotBlank(message = "O título é obrigatório")
+        @Size(max = 150, message = "O título deve ter no máximo 150 caracteres")
         String title,
 
-        @Size(max = 80, message = "A categoria deve ter no maximo 80 caracteres")
+        @Size(max = 80, message = "A categoria deve ter no máximo 80 caracteres")
         String category,
 
-        @NotNull(message = "O valor alvo e obrigatorio")
+        @NotNull(message = "O valor alvo é obrigatório")
         @Positive(message = "O valor alvo deve ser maior que zero")
         @Digits(integer = 8, fraction = 2, message = "Valor alvo fora do limite permitido")
         BigDecimal targetValue,

@@ -1,6 +1,33 @@
 # Study Tracker — Sistema de Gestão, Registro e Incentivo aos Estudos
 
+[![CI](https://github.com/allantavaress/study-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/allantavaress/study-tracker/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3](https://img.shields.io/badge/Spring%20Boot-3-6db33f)
+![React + TypeScript](https://img.shields.io/badge/React-TypeScript-3178c6)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
+
 Implementação da *Especificação Técnica e Arquitetura* (Java 21 + Spring Boot 3, React + TypeScript, PostgreSQL).
+
+![Dashboard com ofensiva, mapa de calor do ano e metas ativas](docs/screenshots/dashboard.png)
+
+## Telas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/pomodoro.png" alt="Cronômetro Pomodoro aberto sobre o dashboard"><br><sub><b>Pomodoro</b>: continua contando ao recarregar a página e registra a sessão com um clique.</sub></td>
+    <td width="50%"><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard no modo escuro"><br><sub><b>Modo escuro</b>, com a paleta em degradê do app.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/metas.png" alt="Página de metas com progresso por horas e por questões"><br><sub><b>Metas</b> por horas ou questões, com progresso calculado a partir das sessões.</sub></td>
+    <td><img src="docs/screenshots/conquistas.png" alt="Página de conquistas com medalhas desbloqueadas"><br><sub><b>Conquistas</b> desbloqueadas automaticamente.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/historico.png" alt="Histórico de sessões com filtros e exportação"><br><sub><b>Histórico</b> com filtros e exportação em JSON/CSV.</sub></td>
+    <td align="center"><img src="docs/screenshots/celular.png" alt="Dashboard no celular, modo escuro" width="260"><br><sub><b>Celular</b>: layout próprio e instalável como app (PWA).</sub></td>
+  </tr>
+</table>
+
+## Estrutura
 
 ```
 study-tracker-api/   Backend (Spring Boot, Maven, Flyway, Swagger)

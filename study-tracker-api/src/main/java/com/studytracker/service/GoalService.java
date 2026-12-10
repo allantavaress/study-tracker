@@ -111,7 +111,7 @@ public class GoalService {
 
     public Goal findOwned(Long id) {
         return goalRepository.findByIdAndUserId(id, currentUser.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Meta nao encontrada: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Meta não encontrada: " + id));
     }
 
     /**
