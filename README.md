@@ -8,6 +8,8 @@
 
 Implementação da *Especificação Técnica e Arquitetura* (Java 21 + Spring Boot 3, React + TypeScript, PostgreSQL).
 
+📄 **[Documentação do sistema em PDF](docs/Study-Tracker-Documentacao.pdf)**: visão geral, telas, arquitetura, modelo de dados, regras de negócio, API, segurança, testes e deploy.
+
 ![Dashboard com ofensiva, mapa de calor do ano e metas ativas](docs/screenshots/dashboard.png)
 
 ## Telas
