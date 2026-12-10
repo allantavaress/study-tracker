@@ -1,0 +1,155 @@
+export type MetricType = 'HORAS' | 'QUESTOES'
+export type GoalStatus = 'EM_ANDAMENTO' | 'CONCLUIDA' | 'PAUSADA'
+
+export interface Goal {
+  id: number
+  title: string
+  category: string
+  metricType: MetricType
+  targetValue: number
+  currentValue: number
+  progressPercentage: number
+  deadline: string | null
+  status: GoalStatus
+  createdAt: string
+}
+
+export interface GoalRequest {
+  title: string
+  category: string
+  metricType: MetricType
+  targetValue: number
+  deadline: string | null
+}
+
+export interface GoalUpdateRequest {
+  title: string
+  category?: string
+  targetValue: number
+  deadline: string | null
+}
+
+export interface StudyLog {
+  id: number
+  goalId: number
+  goalTitle: string
+  goalCategory: string
+  studyDate: string
+  durationMinutes: number
+  questionsDone: number
+  questionsRight: number
+  topic: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface StudyLogRequest {
+  goalId: number
+  studyDate: string
+  durationMinutes: number
+  questionsDone: number
+  questionsRight: number
+  topic: string
+  notes: string | null
+}
+
+export interface Achievement {
+  code: string
+  title: string
+  description: string
+  icon: string
+  unlocked: boolean
+  unlockedAt: string | null
+}
+
+export interface StudyLogCreated {
+  studyLog: StudyLog
+  goalProgressPercentage: number
+  goalCurrentValue: number
+  goalStatus: GoalStatus
+  goalCompleted: boolean
+  streakIncreased: boolean
+  currentStreak: number
+  encouragementMessage: string
+  newAchievements: Achievement[]
+}
+
+export interface Dashboard {
+  currentStreak: number
+  longestStreak: number
+  /** Ofensiva viva, mas hoje ainda nao foi estudado o minimo: zera amanha */
+  streakAtRisk: boolean
+  minStreakMinutes: number
+  studiedMinutesToday: number
+  studiedMinutesWeek: number
+  questionsToday: number
+  questionsWeek: number
+  activeGoals: Goal[]
+  completedGoals: number
+  recentLogs: StudyLog[]
+  recentAchievements: Achievement[]
+}
+
+export interface Page<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface StudyLogFilters {
+  goalId?: number
+  category?: string
+  startDate?: string
+  endDate?: string
+  page?: number
+  size?: number
+}
+
+export interface ApiError {
+  status: number
+  message: string
+  fieldErrors?: Record<string, string>
+}
+
+export interface User {
+  id: number
+  name: string
+  email: string
+}
+
+export interface AuthResponse {
+  token: string
+  tokenType: string
+  expiresAt: string
+  user: User
+}
+
+export interface AuthConfig {
+  registrationEnabled: boolean
+}
+
+export interface HeatmapDay {
+  date: string
+  minutes: number
+  questions: number
+  /** 0 = nada, 1 = abaixo do mínimo da ofensiva, 2 = até 1h, 3 = até 2h, 4 = mais de 2h */
+  level: 0 | 1 | 2 | 3 | 4
+  countsForStreak: boolean
+}
+
+export interface Heatmap {
+  startDate: string
+  endDate: string
+  minStreakMinutes: number
+  activeDays: number
+  totalMinutes: number
+  days: HeatmapDay[]
+}
+
+export interface ImportResult {
+  goalsImported: number
+  studyLogsImported: number
+  newAchievements: Achievement[]
+}

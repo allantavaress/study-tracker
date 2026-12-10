@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Modo escuro controlado pela classe "dark" no <html> (botao de alternancia + preferencia salva). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Paleta inspirada no Instagram:
+ *  - degrade da marca: laranja #F58529 -> rosa #DD2A7B -> roxo #8134AF -> azul-violeta #515BD4
+ *  - azul de acao #0095F6, fundo #FAFAFA, borda #DBDBDB, texto #262626, texto secundario #737373
+ *
+ * Os tons "slate" sao reescritos para os neutros do Instagram e, no modo escuro, a escala e
+ * invertida em .dark (fundo preto, cards #121212, texto claro).
+ */
+@theme {
+  /* Azul de acao (botoes, links, foco) */
+  --color-brand-50: #eaf6ff;
+  --color-brand-100: #cfeaff;
+  --color-brand-500: #0095f6;
+  --color-brand-600: #0095f6;
+  --color-brand-700: #0a6fc2;
+  /* Azul para TEXTO (mais escuro no claro, mais claro no escuro, para manter contraste) */
+  --color-brand-link: #0a6fc2;
+
+  /* Superficie de cards, modais e campos */
+  --color-surface: #ffffff;
+
+  /* Neutros do Instagram no lugar dos "slate" do Tailwind */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #efefef;
+  --color-slate-200: #dbdbdb;
+  --color-slate-300: #c7c7c7;
+  --color-slate-400: #8e8e8e;
+  --color-slate-500: #737373;
+  --color-slate-600: #5c5c5c;
+  --color-slate-700: #404040;
+  --color-slate-800: #262626;
+  --color-slate-900: #121212;
+
+  --color-ig-orange: #f58529;
+  --color-ig-pink: #dd2a7b;
+  --color-ig-purple: #8134af;
+  --color-ig-indigo: #515bd4;
+}
+
+/* Tema escuro: sobrescreve as variaveis (sem camada, entao vence o @theme) */
+.dark {
+  color-scheme: dark;
+
+  --color-brand-50: #0b2a40;
+  --color-brand-100: #0d3a5c;
+  --color-brand-link: #4db8ff;
+
+  --color-surface: #121212;
+
+  --color-slate-50: #000000;
+  --color-slate-100: #262626;
+  --color-slate-200: #363636;
+  --color-slate-300: #4a4a4a;
+  --color-slate-400: #8e8e8e;
+  --color-slate-500: #a8a8a8;
+  --color-slate-600: #c7c7c7;
+  --color-slate-700: #dbdbdb;
+  --color-slate-800: #f5f5f5;
+  --color-slate-900: #ffffff;
+}
+
+@utility bg-ig-gradient {
+  background-image: linear-gradient(45deg, #feda77 0%, #f58529 25%, #dd2a7b 55%, #8134af 80%, #515bd4 100%);
+}
+
+@utility text-ig-gradient {
+  background-image: linear-gradient(45deg, #f58529 0%, #dd2a7b 50%, #8134af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility ring-ig-gradient {
+  /* Anel degrade (estilo "stories") */
+  background-image: linear-gradient(45deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.animate-toast-in { animation: toast-in 0.25s ease-out; }
+.animate-pop { animation: pop 0.45s ease-out; }

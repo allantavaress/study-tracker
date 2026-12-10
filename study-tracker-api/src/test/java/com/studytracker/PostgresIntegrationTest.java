@@ -1,0 +1,104 @@
+package com.studytracker;
+
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+
+/**
+ * Sobe um PostgreSQL 16 de verdade (sem Docker), roda as migrations Flyway e deixa o Hibernate
+ * VALIDAR o esquema (ddl-auto=validate, como em producao). Depois faz um fluxo completo pela API.
+ */
+@SpringBootTest
+class PostgresIntegrationTest {
+
+    private static final EmbeddedPostgres POSTGRES;
+
+    static {
+        try {
+            POSTGRES = EmbeddedPostgres.builder().start();
+        } catch (IOException e) {
+            throw new IllegalStateException("Nao foi possivel iniciar o PostgreSQL embutido", e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void datasource(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl("postgres", "postgres"));
+        registry.add("spring.datasource.username", () -> "postgres");
+        registry.add("spring.datasource.password", () -> "");
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+    }
+
+    @AfterAll
+    static void stop() throws IOException {
+        POSTGRES.close();
+    }
+
+    @Autowired WebApplicationContext context;
+    @Autowired ObjectMapper objectMapper;
+
+    @Test
+    void migrationsMatchTheEntitiesAndTheMainFlowWorks() throws Exception {
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+
+        MvcResult registered = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Pg\",\"email\":\"pg@example.com\",\"password\":\"senha-forte-123\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String token = "Bearer " + objectMapper.readTree(registered.getResponse().getContentAsString())
+                .get("token").asText();
+
+        MvcResult goal = mvc.perform(post("/api/goals").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Meta PG\",\"category\":\"Banco\",\"metricType\":\"HORAS\",\"targetValue\":2}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long goalId = objectMapper.readTree(goal.getResponse().getContentAsString()).get("id").asLong();
+
+        String today = LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString();
+        mvc.perform(post("/api/study-logs").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"goalId\":%d,\"studyDate\":\"%s\",\"durationMinutes\":120,\"topic\":\"Indices\",\"questionsDone\":10,\"questionsRight\":8}"
+                                .formatted(goalId, today)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.goalCompleted").value(true))
+                .andExpect(jsonPath("$.newAchievements.length()").value(2)); // Primeiro Passo + Primeira Meta
+
+        mvc.perform(get("/api/dashboard").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentStreak").value(1))
+                .andExpect(jsonPath("$.completedGoals").value(1));
+
+        mvc.perform(get("/api/study-logs").param("category", "banco").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        mvc.perform(get("/api/export").param("format", "csv").param("type", "logs")
+                        .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+    }
+}

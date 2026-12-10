@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (testes + PostgreSQL 16)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: study-tracker-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B verify
+
+  frontend:
+    name: Frontend (testes + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: study-tracker-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: study-tracker-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deploy-smoke-test:
+    name: Deploy (sobe o docker-compose de produção)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cria um .env de teste
+        run: |
+          {
+            echo "DOMAIN=localhost"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "REGISTRATION_ENABLED=true"
+          } > .env
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Cadastro, login e rotas protegidas via HTTPS (Caddy)
+        run: |
+          set -euo pipefail
+          base=https://localhost
+          curl -skf "$base/" | grep -q '<div id="root">'
+          curl -skf "$base/metas" | grep -q '<div id="root">'          # rota do React
+          curl -skf "$base/manifest.webmanifest" | grep -q 'Study Tracker'
+          curl -skI "$base/" | grep -qi 'content-security-policy'
+          test "$(curl -sk -o /dev/null -w '%{http_code}' "$base/api/dashboard")" = 401
+          if curl -sk "$base/v3/api-docs" | grep -q '"openapi"'; then echo 'Swagger exposto na internet!'; exit 1; fi
+          token=$(curl -skf -X POST "$base/api/auth/register" -H 'Content-Type: application/json' \
+            -d '{"name":"CI","email":"ci@example.com","password":"senha-do-ci-123"}' | jq -r .token)
+          curl -skf "$base/api/dashboard" -H "Authorization: Bearer $token" | jq -e '.currentStreak == 0'
+          curl -skf -X POST "$base/api/auth/login" -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"senha-do-ci-123"}' | jq -e '.token | length > 20'
+      - name: Backup gerado
+        run: |
+          sleep 5
+          ls -l backups
+          ls backups/study_tracker_*.sql.gz
+          gunzip -c backups/study_tracker_*.sql.gz | grep -q 'CREATE TABLE public.study_logs'
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v

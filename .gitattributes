@@ -1,0 +1,6 @@
+# Scripts e configs que rodam em Linux (servidor/containers) precisam de quebra de linha LF
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.png binary

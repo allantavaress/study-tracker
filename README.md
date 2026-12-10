@@ -1,0 +1,131 @@
+# Study Tracker — Sistema de Gestão, Registro e Incentivo aos Estudos
+
+Implementação da *Especificação Técnica e Arquitetura* (Java 21 + Spring Boot 3, React + TypeScript, PostgreSQL).
+
+```
+study-tracker-api/   Backend (Spring Boot, Maven, Flyway, Swagger)
+study-tracker-web/   Frontend (Vite, React, TypeScript, Tailwind CSS, React Router, Axios) — instalável como app (PWA)
+deploy/              Colocar no ar: Docker Compose com PostgreSQL, API, Caddy (HTTPS automático) e backup diário
+.github/workflows/   CI: testes do backend e do frontend + teste do deploy a cada push
+```
+
+## Recursos
+
+- Metas (horas, questões ou capítulos), registro de sessões, histórico com filtros, progresso automático.
+- Ofensiva (dias seguidos), recorde, conquistas e **aviso de ofensiva em risco** (faixa no dashboard e lembrete à noite, a partir das 19h, se o app estiver aberto).
+- **Mapa de calor** dos últimos 12 meses no dashboard (cor pela quantidade estudada no dia).
+- **Cronômetro / Pomodoro** (25/5/15 min, pausa longa a cada 4, tempos ajustáveis): sobrevive a recarregar a página, mostra o tempo no título da aba, toca um som e notifica no fim de cada fase; "Concluir e registrar" abre o registro com a duração preenchida.
+- **Minha conta**: trocar senha, baixar backup (JSON) e **restaurar backup** (por exemplo, para migrar do modo local para o servidor).
+- Modo escuro, layout para celular, instalação na tela inicial (PWA).
+
+## Colocar no ar (servidor com Docker)
+
+Pré-requisitos: um servidor Linux com Docker e um domínio com registro DNS tipo **A** apontando para o IP dele (portas 80 e 443 abertas).
+
+```bash
+git clone <seu-repositorio> study-tracker && cd study-tracker/deploy
+cp .env.example .env
+nano .env                       # DOMAIN, POSTGRES_PASSWORD e JWT_SECRET (openssl rand -base64 48)
+docker compose up -d --build
+```
+
+1. Abra `https://SEU_DOMINIO` (o certificado HTTPS é emitido sozinho pelo Caddy no primeiro acesso) e crie sua conta em **Cadastre-se**.
+2. Feche o cadastro: no `.env` mude `REGISTRATION_ENABLED=false` e rode `docker compose up -d`.
+3. Se você já usava a versão local, baixe o backup em **Minha conta → Baixar backup** lá e restaure-o em **Minha conta → Restaurar backup** no servidor.
+
+O que sobe: `db` (PostgreSQL 16, dados no volume `db-data`), `api` (Spring Boot, só acessível pela rede interna), `web` (Caddy: serve o frontend e repassa `/api/*` para a API; HSTS, CSP e demais cabeçalhos de segurança) e `backup`. Swagger e os endpoints do actuator (exceto `/actuator/health`) não ficam expostos na internet.
+
+**Backups:** o serviço `backup` faz um `pg_dump` compactado ao subir e depois uma vez por dia em `deploy/backups/`, apagando os arquivos com mais de `BACKUP_KEEP_DAYS` dias (padrão 14). Copie essa pasta para fora do servidor de vez em quando. Para restaurar (apaga os dados atuais e pede para digitar `RESTAURAR`):
+```bash
+./restore.sh backups/study_tracker_2026-12-10_0300.sql.gz
+```
+
+**Atualizar** para uma nova versão: `git pull && docker compose up -d --build` (as migrations rodam sozinhas).
+
+**Logs:** `docker compose logs -f api` (ou `web`, `db`, `backup`).
+
+## Como rodar localmente
+
+### 1. Banco de dados (PostgreSQL 16 via Docker)
+```powershell
+cd study-tracker-api
+docker compose up -d
+```
+
+### 2. Backend (http://localhost:8080)
+```powershell
+cd study-tracker-api
+mvn spring-boot:run
+```
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- As migrations `V1` (tabelas), `V2` (usuário do seed + 8 conquistas) e `V3` (senha dos usuários) rodam sozinhas ao subir.
+- Configuração por variáveis de ambiente: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `CORS_ORIGINS`, `STREAK_MIN_MINUTES` (padrão 15), `JWT_SECRET`, `JWT_EXPIRATION_HOURS` (padrão 168 = 7 dias), `REGISTRATION_ENABLED` (padrão `true`), `AUTH_MAX_FAILED_ATTEMPTS` (5), `AUTH_LOCKOUT_MINUTES` (15).
+- Testes: `mvn test` (unitários + testes ponta a ponta com as migrations reais em H2 modo PostgreSQL, incluindo cadastro, login, troca de senha, backup/restauração, mapa de calor e isolamento de dados entre usuários). Um dos testes sobe um **PostgreSQL 16 de verdade embutido** (sem Docker) e roda as migrations nele.
+
+## Contas e login
+
+Cada pessoa cria a própria conta em `/cadastro` e só enxerga as próprias metas, sessões e conquistas. A sessão dura 7 dias (depois pede login de novo).
+
+Com o deploy da pasta `deploy/` o HTTPS, o segredo do JWT e o mesmo endereço para frontend e API já ficam resolvidos (veja "Colocar no ar"). Sem `JWT_SECRET` o backend usa um segredo de desenvolvimento conhecido e avisa no log; com `REGISTRATION_ENABLED=false` a tela de cadastro passa a dizer que está fechado, mas quem já tem conta continua entrando.
+
+Segurança: senhas com hash BCrypt; token JWT assinado (HS256) enviado no header `Authorization`; mesma mensagem para e-mail inexistente e senha errada; bloqueio de 15 min após 5 tentativas erradas (em memória; zera se a API reiniciar). Atrás do proxy o bloqueio vale por e-mail, pois a API não confia no cabeçalho `X-Forwarded-For` (que poderia ser forjado para driblar o bloqueio). A troca de senha exige a senha atual e conta tentativas erradas do mesmo jeito. O token fica no `localStorage` do navegador; a CSP do Caddy proíbe scripts de outras origens e scripts inline, o que reduz o risco de ele ser roubado por XSS.
+
+**Conta de demonstração** (só no modo demo em memória, criada pelo script de seed): `demo@studytracker.local` / `demo-study-2026`.
+
+### 3. Frontend (http://localhost:5173)
+```powershell
+cd study-tracker-web
+npm install
+npm run dev
+```
+A URL da API vem de `VITE_API_URL` (padrão `http://localhost:8080/api`; no Docker é `/api`, no mesmo domínio).
+
+- Testes: `npm test` (lógica do cronômetro/Pomodoro, mapa de calor, formatação e telas de login/cadastro, com Vitest e Testing Library).
+- O service worker (PWA) só é registrado no build de produção (`npm run build`), para não atrapalhar o desenvolvimento.
+
+### CI (GitHub Actions)
+A cada push e pull request, `.github/workflows/ci.yml` roda: os testes do backend (`mvn verify`), os testes e o build do frontend, e um **teste do deploy** que sobe o `docker compose` completo com `DOMAIN=localhost` e confere a página, a API, o health check e que o Swagger não está exposto.
+
+## Endpoints
+
+Públicas: `GET /api/auth/config`, `POST /api/auth/register`, `POST /api/auth/login` (devolvem `token`) e `GET /actuator/health`. Todas as outras exigem `Authorization: Bearer <token>` e respondem 401 sem ele.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/auth/me` | Usuário logado |
+| PUT | `/api/auth/password` | Trocar senha (`currentPassword`, `newPassword`) |
+| GET | `/api/dashboard` | Tudo do dashboard em uma chamada |
+| GET/POST | `/api/goals` | Listar (`?status=`) / criar meta |
+| GET/PUT/DELETE | `/api/goals/{id}` | Detalhe / editar título, prazo, alvo / excluir (com registros) |
+| PATCH | `/api/goals/{id}/status` | Concluir, pausar, retomar |
+| GET/POST | `/api/study-logs` | Listar paginado (`goalId`, `category`, `startDate`, `endDate`, `page`, `size`) / registrar estudo |
+| PUT/DELETE | `/api/study-logs/{id}` | Editar / excluir registro (recalcula meta e ofensiva) |
+| GET | `/api/achievements` | Catálogo de conquistas (com `unlocked`) |
+| GET | `/api/export` | `format=json`, ou `format=csv&type=logs\|goals` |
+| POST | `/api/import` | Restaura um backup JSON do export (`?replace=true` para substituir os dados atuais; sem isso responde 409 se já houver metas) |
+| GET | `/api/stats/heatmap` | Minutos estudados por dia (`?days=`, padrão 365, máx. 731) com nível de 0 a 4 |
+
+O `GET /api/dashboard` também devolve `streakAtRisk` (há ofensiva, mas ainda não se estudou hoje) e `minStreakMinutes`.
+
+## Limitações conhecidas
+
+- **Notificações só com o app aberto** (numa aba, mesmo em segundo plano, ou instalado e aberto). Avisar com o app fechado exigiria um servidor de push (Web Push com chaves VAPID), que não foi incluído.
+- No iPhone, notificações só funcionam com o app instalado na tela inicial (iOS 16.4+).
+- O bloqueio de tentativas de login fica em memória: reiniciar a API zera a contagem.
+- Os arquivos de Docker/Caddy não puderam ser executados na máquina onde foram escritos (sem Docker); quem os valida é o teste de deploy do CI.
+
+## Decisões de implementação
+
+- **Ofensiva calculada a partir dos registros**, não por contador incremental. Um dia conta se o total estudado nele for ≥ `STREAK_MIN_MINUTES`. Assim registros retroativos, edições e exclusões nunca desincronizam a ofensiva (mesma filosofia da regra 3 da spec). A ofensiva continua viva até o fim do dia seguinte ao último estudo. O recorde (`longest_streak`) nunca diminui.
+- **Progresso sempre via `SUM`** no banco (`ProgressCalculator`); a meta vira `CONCLUIDA` ao atingir 100% e volta a `EM_ANDAMENTO` se a exclusão/edição de um registro (ou aumento do alvo) a deixar abaixo disso.
+- **Regras de negócio só no backend** (RNF01): o frontend apenas formata e exibe o que a API devolve.
+- "Hoje" usa o fuso `America/Sao_Paulo` (`app.zone`).
+- Autenticação com Spring Security + JWT (RNF05): o `CurrentUserProvider` lê o id do usuário do token, e todos os serviços filtram por ele.
+
+### Além do que a spec lista (necessário para cobrir os RFs)
+- `PUT /api/study-logs/{id}` (RF03 fala em registro "editado").
+- `PATCH /api/goals/{id}/status` (RF01 pede "concluir").
+- `GET /api/achievements` e `GET /api/export` (RF06/RF08 citam, mas não detalham o contrato).
+
+### Divergência na spec
+A stack pede **TypeScript**, mas a árvore de pastas lista `.jsx`/`.js` e o comando `--template react`. Foi usado TypeScript (`.tsx`/`.ts`).

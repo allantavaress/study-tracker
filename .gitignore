@@ -1,0 +1,13 @@
+# Segredos e dados locais
+.env
+.env.*
+!.env.example
+*.log
+
+# Editores e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.claude/

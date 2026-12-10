@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: study-tracker-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/study_tracker}
+    username: ${DB_USER:study}
+    password: ${DB_PASSWORD:study}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+  # De proposito NAO confia em X-Forwarded-For: um IP forjado nesse header deixaria escapar do bloqueio
+  # de tentativas de login. Atras do Caddy o bloqueio passa a ser por e-mail, o que continua protegendo.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  # Fuso usado para definir "hoje" na ofensiva e no dashboard
+  zone: America/Sao_Paulo
+  streak:
+    # Minutos minimos estudados em um dia para contar na ofensiva (RF05)
+    min-minutes: ${STREAK_MIN_MINUTES:15}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  jwt:
+    # OBRIGATORIO em producao: defina JWT_SECRET com um valor longo e aleatorio (minimo 32 caracteres).
+    # O padrao abaixo serve apenas para desenvolvimento local.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-before-deploying-0123456789}
+    expiration-hours: ${JWT_EXPIRATION_HOURS:168}
+  registration:
+    # Defina REGISTRATION_ENABLED=false depois de criar sua conta para fechar o cadastro publico.
+    enabled: ${REGISTRATION_ENABLED:true}
+  auth:
+    # Protecao contra forca bruta: apos N falhas, bloqueia novas tentativas por alguns minutos.
+    max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
+    lockout-minutes: ${AUTH_LOCKOUT_MINUTES:15}
