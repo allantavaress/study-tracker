@@ -60,6 +60,12 @@ public class ScheduleService {
         return scheduleRepository.findById(currentUser.getUserId()).map(this::toResponse);
     }
 
+    /** Cronograma de outra pessoa (lembretes agendados, fora de uma requisicao). */
+    @Transactional(readOnly = true)
+    public Optional<ScheduleResponseDTO> getFor(Long userId) {
+        return scheduleRepository.findById(userId).map(this::toResponse);
+    }
+
     /** Cria ou substitui o cronograma. No SEQUENCIAL, a materia da vez e mantida se ainda existir. */
     @Transactional
     public ScheduleResponseDTO save(ScheduleRequestDTO dto) {

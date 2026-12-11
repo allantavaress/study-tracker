@@ -84,6 +84,61 @@ function TitlesCard({ data, onSaved }: { data: RankingAdmin; onSaved: (next: Ran
   )
 }
 
+/** Meta semanal do grupo, em horas (a API guarda em minutos). */
+function GroupGoalCard({ data, onSaved }: { data: RankingAdmin; onSaved: (next: RankingAdmin) => void }) {
+  const { showToast } = useApp()
+  const toHours = (minutes: number | null) => (minutes ? String(Math.round((minutes / 60) * 10) / 10) : '')
+  const [hours, setHours] = useState(toHours(data.groupWeeklyGoalMinutes))
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => setHours(toHours(data.groupWeeklyGoalMinutes)), [data.groupWeeklyGoalMinutes])
+
+  const parsed = hours.trim() === '' ? 0 : Number(hours.replace(',', '.'))
+  const valid = Number.isFinite(parsed) && parsed >= 0 && parsed <= 8400
+  const minutes = valid ? Math.round(parsed * 60) : 0
+  const changed = valid && minutes !== (data.groupWeeklyGoalMinutes ?? 0)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      onSaved(await rankingService.setGroupGoal(minutes > 0 ? minutes : null))
+      showToast({ variant: 'success', message: minutes > 0 ? 'Meta do grupo salva.' : 'Meta do grupo removida.' })
+    } catch (err) {
+      showToast({ variant: 'error', message: getErrorMessage(err) })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 className="text-lg font-semibold text-slate-900">Meta do grupo</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Horas que todos os participantes, somados, devem estudar por semana. Aparece como uma barra no ranking, e todos
+        recebem um aviso quando o grupo bate a meta. Deixe em branco para não usar.
+      </p>
+      <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="group-goal" className={labelClass}>🤝 Horas por semana</label>
+          <input
+            id="group-goal"
+            className={`${inputClass} w-40`}
+            inputMode="decimal"
+            placeholder="Ex.: 30"
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+          />
+        </div>
+        <button type="submit" className={primaryButtonClass} disabled={saving || !changed}>
+          {saving ? 'Salvando…' : 'Salvar meta'}
+        </button>
+        {!valid && <p className="w-full text-sm text-red-600">Informe um número de horas válido.</p>}
+      </form>
+    </section>
+  )
+}
+
 /** Senha provisória recém-gerada: aparece uma vez para o admin passar ao amigo. */
 function TemporaryPasswordBox({ result, onClose }: { result: TemporaryPassword; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
@@ -228,13 +283,14 @@ export default function RankingAdminPage() {
     content = (
       <div className="space-y-6">
         <TitlesCard data={current} onSaved={setCurrent} />
+        <GroupGoalCard data={current} onSaved={setCurrent} />
         <MembersCard data={current} onSaved={setCurrent} />
       </div>
     )
   }
 
   return (
-    <Page title="Gerenciar ranking" subtitle="Títulos e participantes" actions={backLink}>
+    <Page title="Gerenciar ranking" subtitle="Títulos, meta do grupo e participantes" actions={backLink}>
       {content}
     </Page>
   )

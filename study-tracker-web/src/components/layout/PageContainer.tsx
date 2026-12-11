@@ -3,6 +3,7 @@ import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import TimerWidget from '../../timer/TimerWidget'
 import StreakReminder from '../gamification/StreakReminder'
+import NotificationWatcher from '../notifications/NotificationWatcher'
 import ScheduleReminder from '../schedule/ScheduleReminder'
 import Navbar from './Navbar'
 
@@ -54,6 +55,7 @@ export default function PageContainer() {
       <TimerWidget />
       <StreakReminder />
       <ScheduleReminder />
+      <NotificationWatcher />
     </div>
   )
 }

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { Page } from '../components/layout/PageContainer'
+import HallOfFame from '../components/ranking/HallOfFame'
+import { GroupGoalBar, PositionChange } from '../components/ranking/RankingExtras'
 import { useAuth } from '../context/AuthContext'
 import { useApiData } from '../hooks'
 import { rankingService } from '../services/rankingService'
@@ -74,7 +76,10 @@ function PodiumCard({ entry }: { entry: RankingEntry }) {
       }`}
       aria-current={entry.isCurrentUser ? 'true' : undefined}
     >
-      <span className="text-4xl" aria-label={`${entry.position}º lugar`}>{medals[index]}</span>
+      <span className="flex items-center gap-1">
+        <span className="text-4xl" aria-label={`${entry.position}º lugar`}>{medals[index]}</span>
+        <PositionChange entry={entry} onGradient={entry.isCurrentUser} />
+      </span>
       <span className="font-semibold">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
       <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
       <span className="text-2xl font-bold">{formatMinutes(entry.minutes)}</span>
@@ -94,7 +99,10 @@ function ListRow({ entry }: { entry: RankingEntry }) {
       }`}
       aria-current={entry.isCurrentUser ? 'true' : undefined}
     >
-      <span className="w-8 text-center font-bold">{entry.position}º</span>
+      <span className="flex w-12 flex-col items-center leading-tight">
+        <span className="font-bold">{entry.position}º</span>
+        <PositionChange entry={entry} onGradient={entry.isCurrentUser} />
+      </span>
       <span className="flex flex-1 flex-wrap items-center gap-2 font-medium">
         <span>{entry.name}{entry.isCurrentUser && ' (você)'}</span>
         <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
@@ -154,7 +162,12 @@ export default function RankingPage() {
   } else if (error && !data) {
     content = <ErrorState message={error} onRetry={reload} />
   } else if (!data || data.entries.length === 0) {
-    content = <EmptyState title="Ninguém no ranking ainda" description="Assim que alguém registrar estudo, o placar aparece aqui." />
+    content = (
+      <div className="space-y-6">
+        <EmptyState title="Ninguém no ranking ainda" description="Assim que alguém registrar estudo, o placar aparece aqui." />
+        <HallOfFame />
+      </div>
+    )
   } else {
     const podium = data.entries.slice(0, 3)
     const rest = data.entries.slice(3)
@@ -166,6 +179,7 @@ export default function RankingPage() {
             Você não está participando deste ranking no momento.
           </p>
         )}
+        {data.groupGoal && <GroupGoalBar goal={data.groupGoal} />}
         {message && (
           <p className="rounded-xl bg-brand-50 px-4 py-3 text-center font-medium text-brand-link">{message}</p>
         )}
@@ -177,6 +191,7 @@ export default function RankingPage() {
             {rest.map((entry) => <ListRow key={entry.userId} entry={entry} />)}
           </ol>
         )}
+        <HallOfFame />
       </div>
     )
   }

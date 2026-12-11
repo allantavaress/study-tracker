@@ -52,9 +52,109 @@ class RankingAdminIntegrationTest {
     @AfterEach
     void clearTitles() throws Exception {
         mvc.perform(auth(put("/api/admin/ranking/titles"), adminToken).content("{}")).andExpect(status().isOk());
+        mvc.perform(auth(put("/api/admin/ranking/group-goal"), adminToken).content("{\"minutes\":null}")).andExpect(status().isOk());
     }
 
     private record Account(String token, long id) {
+    }
+
+    private void studyToday(Account a, int minutes) throws Exception {
+        MvcResult goal = mvc.perform(auth(post("/api/goals"), a.token()).content(
+                        "{\"title\":\"Meta\",\"category\":\"Cat\",\"metricType\":\"HORAS\",\"targetValue\":1000}"))
+                .andExpect(status().isCreated()).andReturn();
+        mvc.perform(auth(post("/api/study-logs"), a.token()).content(
+                        "{\"goalId\":%d,\"studyDate\":\"%s\",\"durationMinutes\":%d,\"topic\":\"T\",\"questionsDone\":0,\"questionsRight\":0}"
+                                .formatted(json(goal).get("id").asLong(), LocalDate.now(ZoneId.of("America/Sao_Paulo")), minutes)))
+                .andExpect(status().isCreated());
+    }
+
+    private JsonNode unread(Account a) throws Exception {
+        return json(mvc.perform(auth(get("/api/notifications/unread"), a.token())).andExpect(status().isOk()).andReturn());
+    }
+
+    @Test
+    void overtakingNotifiesWhoWasPassed() throws Exception {
+        Account ana = register("Ana Aviso");
+        Account beto = register("Beto Aviso");
+        studyToday(ana, 30);
+        studyToday(beto, 20); // ainda atras: ninguem e avisado
+        assertThat(unread(ana)).isEmpty();
+
+        studyToday(beto, 25); // 45 > 30: passou a Ana
+        JsonNode notes = unread(ana);
+        assertThat(notes).hasSize(1);
+        assertThat(notes.get(0).get("message").asText())
+                .isEqualTo("Beto Aviso te ultrapassou no ranking da semana! Agora está 15min à sua frente.");
+        assertThat(unread(beto)).isEmpty();
+
+        // Marcar como lido; os de outra pessoa nao sao afetados
+        mvc.perform(auth(post("/api/notifications/read"), ana.token())
+                        .content("{\"upToId\":%d}".formatted(notes.get(0).get("id").asLong())))
+                .andExpect(status().isNoContent());
+        assertThat(unread(ana)).isEmpty();
+        mvc.perform(get("/api/notifications/unread")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void groupGoalShowsProgressAndCelebratesWhenReached() throws Exception {
+        Account caio = register("Caio Meta");
+        mvc.perform(auth(put("/api/admin/ranking/group-goal"), caio.token()).content("{\"minutes\":600}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(auth(put("/api/admin/ranking/group-goal"), adminToken).content("{\"minutes\":-5}"))
+                .andExpect(status().isBadRequest());
+
+        JsonNode panel = json(mvc.perform(auth(put("/api/admin/ranking/group-goal"), adminToken).content("{\"minutes\":600}"))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(panel.get("groupWeeklyGoalMinutes").asInt()).isEqualTo(600);
+
+        // A meta vale para a semana: ajusta para faltar 10 min, considerando o que os outros testes ja registraram
+        long total = ranking(caio.token()).get("groupGoal").get("totalMinutes").asLong();
+        mvc.perform(auth(put("/api/admin/ranking/group-goal"), adminToken).content("{\"minutes\":%d}".formatted(total + 10)))
+                .andExpect(status().isOk());
+        JsonNode goal = ranking(caio.token()).get("groupGoal");
+        assertThat(goal.get("targetMinutes").asLong()).isEqualTo(total + 10);
+        assertThat(goal.get("from").asText()).isNotEmpty();
+
+        studyToday(caio, 10);
+        assertThat(unread(caio)).anySatisfy(n -> assertThat(n.get("message").asText()).startsWith("🎉 O grupo bateu a meta da semana"));
+
+        mvc.perform(auth(put("/api/admin/ranking/group-goal"), adminToken).content("{\"minutes\":0}")).andExpect(status().isOk());
+        assertThat(ranking(caio.token()).get("groupGoal").isNull()).isTrue();
+    }
+
+    @Test
+    void hallOfFameAndPushEndpoints() throws Exception {
+        Account dora = register("Dora Hall");
+        JsonNode hall = json(mvc.perform(auth(get("/api/ranking/hall-of-fame"), dora.token())).andExpect(status().isOk()).andReturn());
+        assertThat(hall.has("weeks")).isTrue();
+        assertThat(hall.has("standings")).isTrue();
+        assertThat(hall.toString()).doesNotContain("@");
+
+        JsonNode key = json(mvc.perform(auth(get("/api/push/public-key"), dora.token())).andExpect(status().isOk()).andReturn());
+        assertThat(key.get("enabled").asBoolean()).isTrue();
+        assertThat(java.util.Base64.getUrlDecoder().decode(key.get("publicKey").asText())).hasSize(65);
+        assertThat(key.get("subscribed").asBoolean()).isFalse();
+
+        String p256dh = key.get("publicKey").asText(); // qualquer ponto P-256 valido serve para o teste
+        String auth = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[16]);
+        String sub = "{\"endpoint\":\"%s\",\"keys\":{\"p256dh\":\"%s\",\"auth\":\"%s\"}}";
+        // Enderecos que nao sao de servico de push sao recusados
+        for (String bad : new String[] {"http://push.example.com/x", "https://localhost/x", "https://192.168.0.1/x", "https://10.0.0.1/x"}) {
+            mvc.perform(auth(post("/api/push/subscribe"), dora.token()).content(sub.formatted(bad, p256dh, auth)))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(auth(post("/api/push/subscribe"), dora.token()).content(sub.formatted("https://push.invalid/x", "abc", auth)))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(auth(post("/api/push/subscribe"), dora.token()).content(sub.formatted("https://push.invalid/dora", p256dh, auth)))
+                .andExpect(status().isNoContent());
+        JsonNode after = json(mvc.perform(auth(get("/api/push/public-key"), dora.token())).andReturn());
+        assertThat(after.get("subscribed").asBoolean()).isTrue();
+        assertThat(after.get("publicKey").asText()).isEqualTo(p256dh); // mesma chave: gerada uma vez e guardada
+
+        mvc.perform(auth(post("/api/push/unsubscribe"), dora.token()).content("{\"endpoint\":\"https://push.invalid/dora\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(json(mvc.perform(auth(get("/api/push/public-key"), dora.token())).andReturn()).get("subscribed").asBoolean()).isFalse();
     }
 
     /** O admin e uma conta comum cujo e-mail esta em ADMIN_EMAILS; criada uma vez por contexto. */

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.studytracker.dto.response.HallOfFameDTO;
 import com.studytracker.dto.response.RankingResponseDTO;
 import com.studytracker.enums.RankingPeriod;
 import com.studytracker.service.RankingService;
@@ -26,5 +27,11 @@ public class RankingController {
     @GetMapping
     public RankingResponseDTO ranking(@RequestParam(defaultValue = "WEEK") RankingPeriod period) {
         return rankingService.getRanking(period);
+    }
+
+    /** Semanas fechadas: quem terminou em 1o e em ultimo, e as contagens de cada um. */
+    @GetMapping("/hall-of-fame")
+    public HallOfFameDTO hallOfFame() {
+        return rankingService.getHallOfFame();
     }
 }

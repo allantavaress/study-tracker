@@ -41,7 +41,8 @@ public class RankingAdminService {
                 .sorted(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER))
                 .map(u -> new Member(u.getId(), u.getName(), u.getEmail(), u.isInRanking()))
                 .toList();
-        return new RankingAdminDTO(settings.getFirstTitle(), settings.getLastTitle(), members);
+        return new RankingAdminDTO(settings.getFirstTitle(), settings.getLastTitle(),
+                settings.getGroupWeeklyGoalMinutes(), members);
     }
 
     @Transactional
@@ -61,6 +62,16 @@ public class RankingAdminService {
         RankingSettings settings = settingsRepository.getSettings();
         settings.setFirstTitle(clean(request.firstTitle()));
         settings.setLastTitle(clean(request.lastTitle()));
+        settingsRepository.save(settings);
+        return get();
+    }
+
+    /** Meta semanal do grupo em minutos; nulo ou 0 = sem meta. */
+    @Transactional
+    public RankingAdminDTO setGroupGoal(Integer minutes) {
+        adminService.requireAdmin();
+        RankingSettings settings = settingsRepository.getSettings();
+        settings.setGroupWeeklyGoalMinutes(minutes == null || minutes <= 0 ? null : minutes);
         settingsRepository.save(settings);
         return get();
     }

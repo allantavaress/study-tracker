@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.studytracker.dto.request.GroupGoalRequestDTO;
 import com.studytracker.dto.request.RankingMemberRequestDTO;
 import com.studytracker.dto.request.RankingTitlesRequestDTO;
 import com.studytracker.dto.response.RankingAdminDTO;
@@ -35,6 +36,11 @@ public class RankingAdminController {
     @PutMapping("/titles")
     public RankingAdminDTO setTitles(@Valid @RequestBody RankingTitlesRequestDTO request) {
         return service.setTitles(request);
+    }
+
+    @PutMapping("/group-goal")
+    public RankingAdminDTO setGroupGoal(@Valid @RequestBody GroupGoalRequestDTO request) {
+        return service.setGroupGoal(request.minutes());
     }
 
     @PutMapping("/members/{userId}")
