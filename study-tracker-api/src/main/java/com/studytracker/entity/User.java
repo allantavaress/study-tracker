@@ -38,6 +38,10 @@ public class User {
     @Column(name = "in_ranking", nullable = false)
     private boolean inRanking = true;
 
+    /** Entrou com senha provisoria gerada pelo admin e ainda nao a trocou. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

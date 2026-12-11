@@ -14,6 +14,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
   logout: () => void
+  /** Depois de trocar a senha: some o aviso de senha provisoria */
+  markPasswordChanged: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -89,9 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionExpired(false)
   }, [])
 
+  const markPasswordChanged = useCallback(() => {
+    setUser((current) => (current ? { ...current, mustChangePassword: false } : current))
+  }, [])
+
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, sessionExpired, login, register, logout }),
-    [status, user, sessionExpired, login, register, logout],
+    () => ({ status, user, sessionExpired, login, register, logout, markPasswordChanged }),
+    [status, user, sessionExpired, login, register, logout, markPasswordChanged],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

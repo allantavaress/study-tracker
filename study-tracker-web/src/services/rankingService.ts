@@ -1,5 +1,5 @@
 import { apiClient } from '../api/apiClient'
-import type { Ranking, RankingAdmin, RankingPeriod } from '../types'
+import type { Ranking, RankingAdmin, RankingPeriod, TemporaryPassword } from '../types'
 
 export const rankingService = {
   async getRanking(period: RankingPeriod = 'WEEK'): Promise<Ranking> {
@@ -19,6 +19,12 @@ export const rankingService = {
 
   async setMember(userId: number, inRanking: boolean): Promise<RankingAdmin> {
     const { data } = await apiClient.put<RankingAdmin>(`/admin/ranking/members/${userId}`, { inRanking })
+    return data
+  },
+
+  /** Admin: gera uma senha provisória para quem esqueceu a sua */
+  async resetPassword(userId: number): Promise<TemporaryPassword> {
+    const { data } = await apiClient.post<TemporaryPassword>(`/admin/users/${userId}/reset-password`)
     return data
   },
 }

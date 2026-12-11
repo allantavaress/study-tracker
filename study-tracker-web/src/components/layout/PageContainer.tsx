@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import TimerWidget from '../../timer/TimerWidget'
 import StreakReminder from '../gamification/StreakReminder'
 import ScheduleReminder from '../schedule/ScheduleReminder'
@@ -30,11 +31,24 @@ export function Page({ title, subtitle, actions, children }: PageProps) {
 
 /** Layout compartilhado (navbar + area de conteudo). */
 export default function PageContainer() {
+  const { user } = useAuth()
   return (
     <div className="min-h-screen">
       <Navbar />
       {/* Espaco no fim para a barra inferior (celular) e o botao do cronometro nao cobrirem o conteudo */}
       <main className="mx-auto max-w-6xl px-4 py-6 pb-40 md:pb-24">
+        {user?.mustChangePassword && (
+          <p
+            role="alert"
+            className="mb-6 rounded-xl bg-amber-100 px-4 py-3 text-sm text-[#78350f] ring-1 ring-amber-300 dark:bg-amber-500/15 dark:text-[#fcd34d] dark:ring-amber-500/40"
+          >
+            🔑 Você entrou com uma senha provisória.{' '}
+            <Link to="/conta" className="font-semibold underline">
+              Crie sua própria senha em Minha conta
+            </Link>
+            .
+          </p>
+        )}
         <Outlet />
       </main>
       <TimerWidget />

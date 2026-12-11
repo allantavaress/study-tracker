@@ -8,7 +8,7 @@ import type { RankingAdmin } from '../types'
 import RankingAdminPage from './RankingAdminPage'
 
 vi.mock('../services/rankingService', () => ({
-  rankingService: { getAdmin: vi.fn(), setTitles: vi.fn(), setMember: vi.fn() },
+  rankingService: { getAdmin: vi.fn(), setTitles: vi.fn(), setMember: vi.fn(), resetPassword: vi.fn() },
 }))
 const mocked = vi.mocked(rankingService)
 
@@ -82,5 +82,22 @@ describe('RankingAdminPage', () => {
     const row = screen.getAllByTestId('ranking-member')[1]
     expect(within(row).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByText(/1 de 3 contas/)).toBeInTheDocument()
+  })
+
+  it('gera senha provisória para outra pessoa (não para si mesmo)', async () => {
+    mocked.getAdmin.mockResolvedValue(panel)
+    mocked.resetPassword.mockResolvedValue({ userId: 2, name: 'Jonas', email: 'jonas@example.com', temporaryPassword: 'Ab3dEf7hJk' })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+
+    await screen.findByRole('button', { name: 'Nova senha para Jonas' })
+    expect(screen.queryByRole('button', { name: 'Nova senha para Allan' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nova senha para Jonas' }))
+    expect(mocked.resetPassword).toHaveBeenCalledWith(2)
+    expect(await screen.findByTestId('temporary-password')).toHaveTextContent('Ab3dEf7hJk')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByTestId('temporary-password')).not.toBeInTheDocument()
   })
 })

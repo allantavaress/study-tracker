@@ -119,6 +119,8 @@ export interface User {
   email: string
   /** Pode gerenciar o ranking (participantes e títulos) */
   admin?: boolean
+  /** Entrou com senha provisória (gerada pelo admin) e ainda não trocou */
+  mustChangePassword?: boolean
 }
 
 export interface AuthResponse {
@@ -244,4 +246,12 @@ export interface RankingAdmin {
   firstTitle: string | null
   lastTitle: string | null
   members: RankingMember[]
+}
+
+/** Senha provisória gerada pelo admin (mostrada uma única vez) */
+export interface TemporaryPassword {
+  userId: number
+  name: string
+  email: string
+  temporaryPassword: string
 }

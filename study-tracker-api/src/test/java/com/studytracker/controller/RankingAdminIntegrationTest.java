@@ -152,6 +152,45 @@ class RankingAdminIntegrationTest {
     }
 
     @Test
+    void adminGivesATemporaryPasswordThatMustBeChanged() throws Exception {
+        String email = "esqueceu-" + UUID.randomUUID() + "@example.com";
+        JsonNode created = json(mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Esquecido\",\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
+                .andExpect(status().isCreated()).andReturn());
+        long id = created.get("user").get("id").asLong();
+        assertThat(created.get("user").get("mustChangePassword").asBoolean()).isFalse();
+
+        mvc.perform(auth(post("/api/admin/users/" + id + "/reset-password"), created.get("token").asText()))
+                .andExpect(status().isForbidden());
+        JsonNode adminMe = json(mvc.perform(auth(get("/api/auth/me"), adminToken)).andReturn());
+        mvc.perform(auth(post("/api/admin/users/" + adminMe.get("id").asLong() + "/reset-password"), adminToken))
+                .andExpect(status().isBadRequest());
+
+        JsonNode reset = json(mvc.perform(auth(post("/api/admin/users/" + id + "/reset-password"), adminToken))
+                .andExpect(status().isOk()).andReturn());
+        String temp = reset.get("temporaryPassword").asText();
+        assertThat(temp).hasSize(10).doesNotContainAnyWhitespaces();
+
+        // A senha antiga deixa de valer; a provisoria entra e pede troca
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        JsonNode login = json(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, temp)))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(login.get("user").get("mustChangePassword").asBoolean()).isTrue();
+        String token = login.get("token").asText();
+
+        mvc.perform(auth(put("/api/auth/password"), token)
+                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"nova-senha-456\"}".formatted(temp)))
+                .andExpect(status().isNoContent());
+        JsonNode me = json(mvc.perform(auth(get("/api/auth/me"), token)).andReturn());
+        assertThat(me.get("mustChangePassword").asBoolean()).isFalse();
+
+        mvc.perform(auth(post("/api/admin/users/999999/reset-password"), adminToken)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void titlesFollowFirstAndLastPlaceLive() throws Exception {
         Account leader = register("Lider Titulo");
         MvcResult goal = mvc.perform(auth(post("/api/goals"), leader.token()).content(

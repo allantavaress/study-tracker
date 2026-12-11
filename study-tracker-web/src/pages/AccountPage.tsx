@@ -41,6 +41,7 @@ function Feedback({ kind, children }: { kind: 'error' | 'success'; children: Rea
 }
 
 function ChangePasswordCard() {
+  const { markPasswordChanged } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -59,6 +60,7 @@ function ChangePasswordCard() {
     setDone(false)
     try {
       await authService.changePassword(current, next)
+      markPasswordChanged()
       setDone(true)
       setCurrent('')
       setNext('')
