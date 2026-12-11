@@ -18,10 +18,13 @@ interface PageProps {
 export function Page({ title, subtitle, actions, children }: PageProps) {
   return (
     <section>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 lg:mb-8">
+        <div className="flex items-stretch gap-3">
+          <span aria-hidden className="w-1.5 shrink-0 rounded-full bg-ig-gradient" />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 lg:text-3xl">{title}</h1>
+            {subtitle && <p className="mt-1 text-sm text-slate-500 lg:text-base">{subtitle}</p>}
+          </div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -44,7 +47,7 @@ export default function PageContainer() {
     <div className="min-h-screen">
       <Navbar />
       {/* Espaco no fim para a barra inferior (celular) e o botao do cronometro nao cobrirem o conteudo */}
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-24">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-24">
         {user?.mustChangePassword && (
           <p
             role="alert"

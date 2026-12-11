@@ -9,7 +9,7 @@ export default function StreakCard({ currentStreak, longestStreak }: Props) {
 
   return (
     <div
-      className={`rounded-2xl p-5 shadow-sm ring-1 ${
+      className={`card-lift rounded-2xl p-5 shadow-sm ring-1 ${
         active
           ? 'bg-ig-gradient text-white ring-ig-pink/40'
           : 'bg-surface text-slate-700 ring-slate-200'

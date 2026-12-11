@@ -32,7 +32,7 @@ export default function GoalProgressCard({ goal, showDetails = false, actions }:
   const done = goal.status === 'CONCLUIDA'
 
   return (
-    <article className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-slate-200">
+    <article className="card-lift rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-slate-900" title={goal.title}>

@@ -139,8 +139,26 @@
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
+/* Cards que reagem ao mouse (desktop) */
+@utility card-lift {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.25);
+  }
+}
+
 /* Em @layer base: as classes do Tailwind (transition-*, scale-*) continuam valendo por cima */
 @layer base {
+  /* Brilho suave nas cores da marca no topo da página (claro e escuro) */
+  body {
+    background-image:
+      radial-gradient(1000px 520px at 12% -120px, rgb(221 42 123 / 0.14), transparent 70%),
+      radial-gradient(900px 480px at 92% -100px, rgb(81 91 212 / 0.16), transparent 70%);
+    background-repeat: no-repeat;
+    min-height: 100dvh;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
