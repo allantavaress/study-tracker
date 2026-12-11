@@ -1,0 +1,165 @@
+import { useEffect, useState } from 'react'
+import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
+import { Page } from '../components/layout/PageContainer'
+import { useApiData } from '../hooks'
+import { rankingService } from '../services/rankingService'
+import type { Ranking, RankingEntry, RankingPeriod } from '../types'
+import { formatDate, formatMinutes } from '../utils/formatters'
+
+const periods: { value: RankingPeriod; label: string }[] = [
+  { value: 'WEEK', label: 'Semana' },
+  { value: 'MONTH', label: 'Mês' },
+  { value: 'ALL', label: 'Total' },
+]
+
+const periodNames: Record<RankingPeriod, string> = { WEEK: 'a semana', MONTH: 'o mês', ALL: 'o ranking geral' }
+
+const medals = ['🥇', '🥈', '🥉']
+const podiumStyles = [
+  'bg-amber-50 ring-amber-300 dark:bg-amber-500/10 dark:ring-amber-500/40',
+  'bg-slate-100 ring-slate-300 dark:bg-slate-400/10 dark:ring-slate-400/40',
+  'bg-orange-50 ring-orange-300 dark:bg-orange-500/10 dark:ring-orange-500/40',
+]
+
+/** Frase motivacional a partir do campo "me" (apresentacao; os numeros vem da API). */
+export function motivation(ranking: Ranking): string | null {
+  const { me, entries, period } = ranking
+  if (!me) return null
+  if (me.gapToLeader === 0) return `Você lidera ${periodNames[period]}! 🏆`
+  const above = [...entries].reverse().find((e) => e.position < me.position)
+  if (!above) return null
+  if (me.gapToNext === 0) return `Você está empatado com ${above.name} em minutos. A ofensiva desempata!`
+  return `Faltam ${formatMinutes(me.gapToNext)} para ultrapassar ${above.name}.`
+}
+
+function Streak({ value }: { value: number }) {
+  return (
+    <span className="whitespace-nowrap text-sm text-slate-500" title="Ofensiva atual">
+      <span aria-hidden>{value > 0 ? '🔥' : '💤'} </span>
+      {value} {value === 1 ? 'dia' : 'dias'}
+    </span>
+  )
+}
+
+function PodiumCard({ entry }: { entry: RankingEntry }) {
+  const index = Math.min(entry.position, 3) - 1
+  return (
+    <li
+      data-testid="podium-entry"
+      className={`flex flex-col items-center gap-1 rounded-2xl p-5 text-center ring-1 ${
+        entry.isCurrentUser ? 'bg-ig-gradient text-white ring-transparent' : podiumStyles[index]
+      }`}
+      aria-current={entry.isCurrentUser ? 'true' : undefined}
+    >
+      <span className="text-4xl" aria-label={`${entry.position}º lugar`}>{medals[index]}</span>
+      <span className="font-semibold">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+      <span className="text-2xl font-bold">{formatMinutes(entry.minutes)}</span>
+      <span className={entry.isCurrentUser ? 'text-sm text-white/90' : ''}>
+        {entry.isCurrentUser ? `🔥 ${entry.currentStreak} dias` : <Streak value={entry.currentStreak} />}
+      </span>
+    </li>
+  )
+}
+
+function ListRow({ entry }: { entry: RankingEntry }) {
+  return (
+    <li
+      data-testid="list-entry"
+      className={`flex items-center gap-4 rounded-xl px-4 py-3 ${
+        entry.isCurrentUser ? 'bg-ig-gradient text-white' : 'bg-surface ring-1 ring-slate-200'
+      }`}
+      aria-current={entry.isCurrentUser ? 'true' : undefined}
+    >
+      <span className="w-8 text-center font-bold">{entry.position}º</span>
+      <span className="flex-1 font-medium">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+      <span className="font-semibold">{formatMinutes(entry.minutes)}</span>
+      {entry.isCurrentUser ? <span className="text-sm">🔥 {entry.currentStreak}</span> : <Streak value={entry.currentStreak} />}
+    </li>
+  )
+}
+
+/** Aviso quando a API demora (o Render dorme apos ~15 min sem uso). */
+function useSlowFlag(loading: boolean, ms = 4000): boolean {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!loading) {
+      setSlow(false)
+      return
+    }
+    const id = setTimeout(() => setSlow(true), ms)
+    return () => clearTimeout(id)
+  }, [loading, ms])
+  return slow
+}
+
+export default function RankingPage() {
+  const [period, setPeriod] = useState<RankingPeriod>('WEEK')
+  const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period])
+  const slow = useSlowFlag(loading)
+
+  const selector = (
+    <div role="group" aria-label="Período" className="inline-flex rounded-xl bg-slate-100 p-1">
+      {periods.map((p) => (
+        <button
+          key={p.value}
+          type="button"
+          aria-pressed={period === p.value}
+          onClick={() => setPeriod(p.value)}
+          className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
+            period === p.value ? 'bg-surface text-brand-link shadow-sm' : 'text-slate-600'
+          }`}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  )
+
+  const subtitle =
+    data && data.period === period && data.from && data.to
+      ? `De ${formatDate(data.from)} a ${formatDate(data.to)}`
+      : 'Quanto cada um estudou — nunca o quê.'
+
+  let content
+  if (loading && (!data || data.period !== period)) {
+    content = (
+      <>
+        <LoadingState label="Carregando ranking…" />
+        {slow && (
+          <p className="text-center text-sm text-slate-500">
+            O servidor está acordando, isso pode levar até um minuto…
+          </p>
+        )}
+      </>
+    )
+  } else if (error && !data) {
+    content = <ErrorState message={error} onRetry={reload} />
+  } else if (!data || data.entries.length === 0) {
+    content = <EmptyState title="Ninguém no ranking ainda" description="Assim que alguém registrar estudo, o placar aparece aqui." />
+  } else {
+    const podium = data.entries.slice(0, 3)
+    const rest = data.entries.slice(3)
+    const message = motivation(data)
+    content = (
+      <div className="space-y-6">
+        {message && (
+          <p className="rounded-xl bg-brand-50 px-4 py-3 text-center font-medium text-brand-link">{message}</p>
+        )}
+        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Pódio">
+          {podium.map((entry) => <PodiumCard key={entry.userId} entry={entry} />)}
+        </ol>
+        {rest.length > 0 && (
+          <ol className="space-y-2" aria-label="Demais posições">
+            {rest.map((entry) => <ListRow key={entry.userId} entry={entry} />)}
+          </ol>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <Page title="Ranking" subtitle={subtitle} actions={selector}>
+      {content}
+    </Page>
+  )
+}
