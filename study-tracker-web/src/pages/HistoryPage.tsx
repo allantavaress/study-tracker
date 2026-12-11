@@ -21,7 +21,7 @@ export default function HistoryPage() {
   const [page, setPage] = useState(0)
   const [exporting, setExporting] = useState(false)
 
-  const goals = useApiData(() => goalService.list())
+  const goals = useApiData(() => goalService.list(), [], 'goals')
   const categories = useMemo(
     () => [...new Set((goals.data ?? []).map((g) => g.category))].sort((a, b) => a.localeCompare(b)),
     [goals.data],
@@ -38,6 +38,7 @@ export default function HistoryPage() {
         size: PAGE_SIZE,
       }),
     [goalId, category, startDate, endDate, page],
+    'history',
   )
 
   function changeFilter(setter: (value: string) => void) {

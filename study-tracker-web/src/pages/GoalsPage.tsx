@@ -20,6 +20,7 @@ export default function GoalsPage() {
   const { data: goals, loading, error, reload } = useApiData(
     () => goalService.list(filter === 'TODAS' ? undefined : filter),
     [filter],
+    'goals',
   )
 
   async function changeStatus(goal: Goal, status: GoalStatus) {

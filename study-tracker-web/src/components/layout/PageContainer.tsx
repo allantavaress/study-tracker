@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import TimerWidget from '../../timer/TimerWidget'
 import StreakReminder from '../gamification/StreakReminder'
@@ -33,11 +33,18 @@ export function Page({ title, subtitle, actions, children }: PageProps) {
 /** Layout compartilhado (navbar + area de conteudo). */
 export default function PageContainer() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+
+  // Cada tela nova começa do topo (o navegador manteria a rolagem da anterior)
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [pathname])
+
   return (
     <div className="min-h-screen">
       <Navbar />
       {/* Espaco no fim para a barra inferior (celular) e o botao do cronometro nao cobrirem o conteudo */}
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-40 md:pb-24">
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-24">
         {user?.mustChangePassword && (
           <p
             role="alert"
@@ -50,7 +57,10 @@ export default function PageContainer() {
             .
           </p>
         )}
-        <Outlet />
+        {/* key: a tela que entra aparece com um leve deslizar */}
+        <div key={pathname} className="animate-page-in">
+          <Outlet />
+        </div>
       </main>
       <TimerWidget />
       <StreakReminder />

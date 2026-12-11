@@ -5,7 +5,7 @@ import { useApiData } from '../hooks'
 import { dashboardService } from '../services/dashboardService'
 
 export default function AchievementsPage() {
-  const { data, loading, error, reload } = useApiData(() => dashboardService.listAchievements())
+  const { data, loading, error, reload } = useApiData(() => dashboardService.listAchievements(), [], 'achievements')
 
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={reload} />

@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SESSION_EXPIRED_EVENT, tokenStorage } from '../api/apiClient'
+import { clearApiCache } from '../api/responseCache'
 import { authService } from '../services/authService'
 import type { AuthResponse, User } from '../types'
 
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const applySession = useCallback((auth: AuthResponse) => {
+    clearApiCache()
     tokenStorage.set(auth.token)
     setUser(auth.user)
     setStatus('authenticated')
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    clearApiCache()
     tokenStorage.clear()
     setUser(null)
     setStatus('anonymous')
