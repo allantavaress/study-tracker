@@ -15,6 +15,7 @@ import {
   skipBreak as skipTimerBreak,
   start as startTimer,
   tick,
+  totalFocusMs,
   type PomodoroSettings,
   type TimerMode,
   type TimerState,
@@ -32,6 +33,11 @@ interface TimerContextValue {
   updateSettings: (settings: PomodoroSettings) => void
   /** Abre o formulario de registro com o tempo de foco medido; zera o timer quando o registro e salvo. */
   finishAndLog: () => void
+  /** Minutos desta sessão que já viraram registro (o resto ainda falta registrar) */
+  loggedMinutes: number
+  /** Abrir o registro sozinho ao fim de cada foco do Pomodoro */
+  autoLog: boolean
+  setAutoLog: (on: boolean) => void
   discard: () => void
 }
 
@@ -77,6 +83,20 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef(settings)
   settingsRef.current = settings
 
+  // Minutos já registrados nesta sessão (ao fim de cada foco), para não registrar duas vezes
+  const loggedKey = `${stateKey}.logged`
+  const [loggedMinutes, setLoggedMinutes] = useState(() => Number(readStorage(loggedKey)) || 0)
+  useEffect(() => {
+    writeStorage(loggedKey, String(loggedMinutes))
+  }, [loggedKey, loggedMinutes])
+
+  const autoLogKey = 'studytracker.timer.autolog'
+  const [autoLog, setAutoLogState] = useState(() => readStorage(autoLogKey) !== 'off')
+  const setAutoLog = useCallback((on: boolean) => {
+    setAutoLogState(on)
+    writeStorage(autoLogKey, on ? 'on' : 'off')
+  }, [])
+
   // Persiste a cada mudanca (sobrevive a recarregar a pagina ou fechar a aba)
   useEffect(() => {
     writeStorage(stateKey, JSON.stringify(state))
@@ -102,11 +122,20 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       const message = `Pomodoro ${last.completedPomodoros} concluído! Hora de uma ${isLong ? 'pausa longa' : 'pausa'}.`
       showToast({ variant: 'celebrate', message })
       notify('Foco concluído 🍅', message)
+      // Já abre o registro com o tempo do foco (a pausa segue correndo)
+      const total = Math.round(totalFocusMs(result.state, now) / 60_000)
+      const minutes = total - loggedMinutes
+      if (autoLog && minutes >= 1) {
+        openStudyLogForm(result.state.goalId ?? undefined, {
+          durationMinutes: minutes,
+          onSaved: () => setLoggedMinutes(total),
+        })
+      }
     } else {
       showToast({ variant: 'success', message: 'Pausa encerrada. Bora para o próximo foco?' })
       notify('Pausa encerrada', 'Bora para o próximo foco?')
     }
-  }, [now, state, showToast])
+  }, [now, state, showToast, openStudyLogForm, loggedMinutes, autoLog])
 
   // Tempo restante no titulo da aba
   useEffect(() => {
@@ -143,7 +172,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setMode = useCallback((mode: TimerMode) => {
-    setState((current) => (current.mode === mode ? current : initialTimerState(mode, current.goalId)))
+    setState((current) => {
+      if (current.mode === mode) return current
+      setLoggedMinutes(0)
+      return initialTimerState(mode, current.goalId)
+    })
   }, [])
 
   const setGoalId = useCallback((goalId: number | null) => {
@@ -159,6 +192,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   )
 
   const discard = useCallback(() => {
+    setLoggedMinutes(0)
     setState((current) => initialTimerState(current.mode, current.goalId))
   }, [])
 
@@ -168,14 +202,17 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setNow(at)
     setState(paused)
     openStudyLogForm(paused.goalId ?? undefined, {
-      durationMinutes: focusMinutesToLog(paused, at),
-      onSaved: () => setState((current) => initialTimerState(current.mode, current.goalId)),
+      durationMinutes: Math.max(1, focusMinutesToLog(paused, at) - loggedMinutes),
+      onSaved: () => {
+        setLoggedMinutes(0)
+        setState((current) => initialTimerState(current.mode, current.goalId))
+      },
     })
-  }, [state, openStudyLogForm])
+  }, [state, openStudyLogForm, loggedMinutes])
 
   const value = useMemo<TimerContextValue>(
-    () => ({ state, now, settings, start, pause, skipBreak, setMode, setGoalId, updateSettings, finishAndLog, discard }),
-    [state, now, settings, start, pause, skipBreak, setMode, setGoalId, updateSettings, finishAndLog, discard],
+    () => ({ state, now, settings, start, pause, skipBreak, setMode, setGoalId, updateSettings, finishAndLog, discard, loggedMinutes, autoLog, setAutoLog }),
+    [state, now, settings, start, pause, skipBreak, setMode, setGoalId, updateSettings, finishAndLog, discard, loggedMinutes, autoLog, setAutoLog],
   )
 
   return <TimerContext.Provider value={value}>{children}</TimerContext.Provider>

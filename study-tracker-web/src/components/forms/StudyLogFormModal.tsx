@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom'
 import { getErrorMessage } from '../../api/apiClient'
 import { goalService } from '../../services/goalService'
 import { studyLogService } from '../../services/studyLogService'
+import { progressService } from '../../services/progressService'
 import type { Goal, StudyLogCreated } from '../../types'
 import { todayIso } from '../../utils/formatters'
 import Modal, { inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '../common/Modal'
+
+const REVIEWS_KEY = 'studytracker.reviews.default'
 
 interface Props {
   /** Meta pre-selecionada (ex.: ao registrar a partir do card da meta). */
@@ -27,6 +30,14 @@ export default function StudyLogFormModal({ initialGoalId, initialDurationMinute
   const [questionsRight, setQuestionsRight] = useState('0')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Revisão espaçada: lembra a escolha da última vez (padrão: ligado)
+  const [scheduleReviews, setScheduleReviews] = useState(() => {
+    try {
+      return localStorage.getItem(REVIEWS_KEY) !== 'off'
+    } catch {
+      return true
+    }
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -61,6 +72,15 @@ export default function StudyLogFormModal({ initialGoalId, initialDurationMinute
         topic,
         notes: notes.trim() || null,
       })
+      try {
+        localStorage.setItem(REVIEWS_KEY, scheduleReviews ? 'on' : 'off')
+      } catch {
+        /* armazenamento indisponivel */
+      }
+      if (scheduleReviews) {
+        // Se falhar, o registro já está salvo; só a revisão fica de fora
+        await progressService.scheduleReviews(result.studyLog.id).catch(() => undefined)
+      }
       onSaved(result)
     } catch (e) {
       setError(getErrorMessage(e))
@@ -180,6 +200,19 @@ export default function StudyLogFormModal({ initialGoalId, initialDurationMinute
               maxLength={5000}
             />
           </div>
+
+          <label className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200 dark:bg-white/5">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={scheduleReviews}
+              onChange={(e) => setScheduleReviews(e.target.checked)}
+            />
+            <span>
+              🔁 Agendar revisões deste tópico
+              <span className="block text-xs text-slate-500">Lembrete para revisar em 1, 7 e 30 dias.</span>
+            </span>
+          </label>
 
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">

@@ -45,6 +45,13 @@ export const navIcons = {
       <path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5l.5-3.5Z" />
     </svg>
   ),
+  exams: (
+    <svg {...base}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+      <path d="M9 3.5V5h6V3.5" />
+      <path d="m8.5 12 2 2 4-4.5M8.5 17.5h7" />
+    </svg>
+  ),
   ranking: (
     <svg {...base}>
       <path d="M4 20V13h4.5v7M9.75 20V8h4.5v12M15.5 20v-9.5H20V20" />

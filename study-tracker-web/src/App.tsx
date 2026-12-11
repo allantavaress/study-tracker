@@ -11,9 +11,11 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GoalsPage from './pages/GoalsPage'
 import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
+import MockExamsPage from './pages/MockExamsPage'
 import ProfilePage from './pages/ProfilePage'
 import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
+import ReportPage from './pages/ReportPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import RankingAdminPage from './pages/RankingAdminPage'
 import SchedulePage from './pages/SchedulePage'
@@ -49,6 +51,8 @@ export default function App() {
               <Route path="cronograma" element={<SchedulePage />} />
               <Route path="historico" element={<HistoryPage />} />
               <Route path="conquistas" element={<AchievementsPage />} />
+              <Route path="simulados" element={<MockExamsPage />} />
+              <Route path="relatorio" element={<ReportPage />} />
               <Route path="ranking" element={<RankingPage />} />
               <Route path="ranking/gerenciar" element={<RankingAdminPage />} />
               <Route path="ranking/pessoa/:userId" element={<ProfilePage />} />

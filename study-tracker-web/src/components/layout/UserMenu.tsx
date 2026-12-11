@@ -66,6 +66,14 @@ export default function UserMenu() {
           >
             Minha conta
           </Link>
+          <Link
+            to="/conquistas"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block w-full px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 md:hidden"
+          >
+            🏆 Conquistas
+          </Link>
           <button
             type="button"
             role="menuitem"

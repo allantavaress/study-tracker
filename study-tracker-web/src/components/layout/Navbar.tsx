@@ -10,7 +10,9 @@ const links = [
   { to: '/metas', label: 'Metas', icon: navIcons.goals },
   { to: '/cronograma', label: 'Cronograma', icon: navIcons.schedule },
   { to: '/historico', label: 'Histórico', icon: navIcons.history },
-  { to: '/conquistas', label: 'Conquistas', icon: navIcons.achievements },
+  { to: '/simulados', label: 'Simulados', icon: navIcons.exams },
+  // No celular, Conquistas fica no menu da conta (a barra de baixo tem espaço para 6)
+  { to: '/conquistas', label: 'Conquistas', icon: navIcons.achievements, desktopOnly: true },
   { to: '/ranking', label: 'Ranking', icon: navIcons.ranking },
 ]
 
@@ -33,7 +35,7 @@ export default function Navbar() {
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+                  `rounded-lg px-2.5 py-2 text-sm font-medium lg:px-3 transition-colors duration-150 ${
                     isActive ? 'bg-brand-50 text-brand-link' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`
                 }
@@ -65,7 +67,7 @@ export default function Navbar() {
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="Principal (mobile)"
       >
-        {links.map((link) => (
+        {links.filter((link) => !link.desktopOnly).map((link) => (
           <NavLink
             key={link.to}
             to={link.to}

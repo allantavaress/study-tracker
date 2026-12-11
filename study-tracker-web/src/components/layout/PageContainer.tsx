@@ -5,6 +5,7 @@ import TimerWidget from '../../timer/TimerWidget'
 import StreakReminder from '../gamification/StreakReminder'
 import NotificationWatcher from '../notifications/NotificationWatcher'
 import ScheduleReminder from '../schedule/ScheduleReminder'
+import KeyboardShortcuts from './KeyboardShortcuts'
 import Navbar from './Navbar'
 
 interface PageProps {
@@ -45,9 +46,11 @@ export default function PageContainer() {
 
   return (
     <div className="min-h-screen">
-      <Navbar />
+      <div className="print:hidden">
+        <Navbar />
+      </div>
       {/* Espaco no fim para a barra inferior (celular) e o botao do cronometro nao cobrirem o conteudo */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-24">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-24 print:max-w-none print:p-0">
         {user?.mustChangePassword && (
           <p
             role="alert"
@@ -65,10 +68,13 @@ export default function PageContainer() {
           <Outlet />
         </div>
       </main>
-      <TimerWidget />
+      <div className="print:hidden">
+        <TimerWidget />
+      </div>
       <StreakReminder />
       <ScheduleReminder />
       <NotificationWatcher />
+      <KeyboardShortcuts />
     </div>
   )
 }
