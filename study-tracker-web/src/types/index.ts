@@ -132,6 +132,7 @@ export interface AuthResponse {
 
 export interface AuthConfig {
   registrationEnabled: boolean
+  passwordResetEnabled?: boolean
 }
 
 export interface HeatmapDay {

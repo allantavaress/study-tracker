@@ -7,11 +7,13 @@ import { AuthProvider } from './context/AuthContext'
 import AccountPage from './pages/AccountPage'
 import AchievementsPage from './pages/AchievementsPage'
 import DashboardPage from './pages/DashboardPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GoalsPage from './pages/GoalsPage'
 import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import RankingAdminPage from './pages/RankingAdminPage'
 import SchedulePage from './pages/SchedulePage'
 import { TimerProvider } from './timer/TimerContext'
@@ -26,7 +28,10 @@ export default function App() {
           <Route element={<GuestOnly />}>
             <Route path="login" element={<LoginPage />} />
             <Route path="cadastro" element={<RegisterPage />} />
+            <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
           </Route>
+          {/* Fora do GuestOnly: o link do e-mail funciona mesmo com alguém logado neste navegador */}
+          <Route path="redefinir-senha" element={<ResetPasswordPage />} />
 
           <Route element={<RequireAuth />}>
             <Route
