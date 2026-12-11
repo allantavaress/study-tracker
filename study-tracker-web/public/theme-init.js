@@ -6,4 +6,6 @@ try {
   if (saved === 'dark' || (!saved && prefersDark)) {
     document.documentElement.classList.add('dark')
   }
-} catch (e) {}
+} catch {
+  // localStorage indisponivel: segue o tema do sistema
+}
