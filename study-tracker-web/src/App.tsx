@@ -11,6 +11,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GoalsPage from './pages/GoalsPage'
 import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
+import ProfilePage from './pages/ProfilePage'
 import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="conquistas" element={<AchievementsPage />} />
               <Route path="ranking" element={<RankingPage />} />
               <Route path="ranking/gerenciar" element={<RankingAdminPage />} />
+              <Route path="ranking/pessoa/:userId" element={<ProfilePage />} />
               <Route path="conta" element={<AccountPage />} />
             </Route>
           </Route>

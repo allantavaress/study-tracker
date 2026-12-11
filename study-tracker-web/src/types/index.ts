@@ -312,3 +312,136 @@ export interface PushStatus {
   publicKey: string | null
   subscribed: boolean
 }
+
+// ---------------------------------------------------------------- Desafios, reações e perfil
+
+export type ChallengeMetric = 'MINUTES' | 'QUESTIONS'
+
+export interface ChallengeProgress {
+  userId: number
+  name: string
+  value: number
+  done: boolean
+  isCurrentUser: boolean
+}
+
+export interface Challenge {
+  id: number
+  title: string
+  metric: ChallengeMetric
+  /** minutos (MINUTES) ou questões (QUESTIONS) */
+  target: number
+  myValue: number
+  myDone: boolean
+  completedCount: number
+  participants: ChallengeProgress[]
+}
+
+export interface ChallengeWeek {
+  from: string
+  to: string
+  items: Challenge[]
+}
+
+export interface ReactionItem {
+  userId: number
+  counts: Record<string, number>
+  /** as que você já deu hoje (tocar de novo tira) */
+  mine: string[]
+}
+
+export interface Reactions {
+  from: string
+  to: string
+  emojis: string[]
+  items: ReactionItem[]
+}
+
+export interface ProfileBadge {
+  code: string
+  title: string
+  description: string
+  icon: string
+  unlockedAt: string
+}
+
+export interface Profile {
+  userId: number
+  name: string
+  isCurrentUser: boolean
+  currentStreak: number
+  longestStreak: number
+  weekPosition: number | null
+  participants: number
+  weekMinutes: number
+  monthMinutes: number
+  totalMinutes: number
+  firsts: number
+  lasts: number
+  firstStreak: number
+  firstTitle: string | null
+  lastTitle: string | null
+  currentTitle: string | null
+  reactionsThisWeek: Record<string, number>
+  achievements: ProfileBadge[]
+}
+
+// ---------------------------------------------------------------- Revisões, simulados e gráficos
+
+export interface ReviewItem {
+  id: number
+  studyLogId: number
+  topic: string
+  intervalDays: number
+  dueDate: string
+}
+
+export interface Reviews {
+  due: ReviewItem[]
+  upcoming: ReviewItem[]
+}
+
+export interface MockExam {
+  id: number
+  title: string
+  examDate: string
+  totalQuestions: number
+  correctAnswers: number
+  durationMinutes: number | null
+  notes: string | null
+  percentage: number
+}
+
+export interface MockExamPayload {
+  title: string
+  examDate: string
+  totalQuestions: number
+  correctAnswers: number
+  durationMinutes: number | null
+  notes: string | null
+}
+
+export interface StatsWeek {
+  from: string
+  minutes: number
+  questions: number
+  right: number
+  accuracy: number | null
+}
+
+export interface StatsCategory {
+  category: string
+  minutes: number
+  questions: number
+}
+
+export interface StatsOverview {
+  from: string
+  to: string
+  weeks: StatsWeek[]
+  categories: StatsCategory[]
+  totalMinutes: number
+  totalQuestions: number
+  totalRight: number
+  accuracy: number | null
+}

@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { Page } from '../components/layout/PageContainer'
 import HallOfFame from '../components/ranking/HallOfFame'
 import { GroupGoalBar, PositionChange } from '../components/ranking/RankingExtras'
+import { ChallengeSeal, ChallengesCard, ReactionBar } from '../components/ranking/Social'
+import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useApiData } from '../hooks'
+import { getErrorMessage } from '../api/apiClient'
 import { rankingService } from '../services/rankingService'
-import type { Ranking, RankingEntry, RankingPeriod } from '../types'
+import { socialService } from '../services/socialService'
+import type { Ranking, RankingEntry, RankingPeriod, Reactions } from '../types'
 import { formatDate, formatMinutes } from '../utils/formatters'
 
 const periods: { value: RankingPeriod; label: string }[] = [
@@ -66,7 +70,43 @@ function Streak({ value }: { value: number }) {
   )
 }
 
-function PodiumCard({ entry }: { entry: RankingEntry }) {
+/** Reações, selos de desafio e link para o perfil, iguais no pódio e na lista. */
+interface Extras {
+  emojis: string[]
+  reactions: Reactions['items']
+  seals: Map<number, string[]>
+  canReact: boolean
+  onReact: (userId: number, emoji: string) => void
+}
+
+function PersonName({ entry, onGradient }: { entry: RankingEntry; onGradient: boolean }) {
+  return (
+    <Link
+      to={`/ranking/pessoa/${entry.userId}`}
+      className={`font-semibold hover:underline ${onGradient ? 'text-white' : 'text-slate-900'}`}
+      title={`Ver o perfil de ${entry.name}`}
+    >
+      {entry.name}
+      {entry.isCurrentUser && ' (você)'}
+    </Link>
+  )
+}
+
+function EntryReactions({ entry, extras }: { entry: RankingEntry; extras?: Extras }) {
+  if (!extras) return null
+  return (
+    <ReactionBar
+      emojis={extras.emojis}
+      item={extras.reactions.find((r) => r.userId === entry.userId)}
+      canReact={extras.canReact && !entry.isCurrentUser}
+      onReact={(emoji) => extras.onReact(entry.userId, emoji)}
+      onGradient={entry.isCurrentUser}
+      name={entry.name}
+    />
+  )
+}
+
+function PodiumCard({ entry, extras }: { entry: RankingEntry; extras?: Extras }) {
   const index = Math.min(entry.position, 3) - 1
   return (
     <li
@@ -80,17 +120,23 @@ function PodiumCard({ entry }: { entry: RankingEntry }) {
         <span className="text-4xl" aria-label={`${entry.position}º lugar`}>{medals[index]}</span>
         <PositionChange entry={entry} onGradient={entry.isCurrentUser} />
       </span>
-      <span className="font-semibold">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+      <span className="flex items-center gap-1">
+        <PersonName entry={entry} onGradient={entry.isCurrentUser} />
+        <ChallengeSeal titles={extras?.seals.get(entry.userId) ?? []} onGradient={entry.isCurrentUser} />
+      </span>
       <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
       <span className="text-2xl font-bold">{formatMinutes(entry.minutes)}</span>
       <span className={entry.isCurrentUser ? 'text-sm text-white/90' : ''}>
         {entry.isCurrentUser ? `🔥 ${entry.currentStreak} dias` : <Streak value={entry.currentStreak} />}
       </span>
+      <div className="mt-1">
+        <EntryReactions entry={entry} extras={extras} />
+      </div>
     </li>
   )
 }
 
-function ListRow({ entry }: { entry: RankingEntry }) {
+function ListRow({ entry, extras }: { entry: RankingEntry; extras?: Extras }) {
   return (
     <li
       data-testid="list-entry"
@@ -104,8 +150,12 @@ function ListRow({ entry }: { entry: RankingEntry }) {
         <PositionChange entry={entry} onGradient={entry.isCurrentUser} />
       </span>
       <span className="flex flex-1 flex-wrap items-center gap-2 font-medium">
-        <span>{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+        <PersonName entry={entry} onGradient={entry.isCurrentUser} />
+        <ChallengeSeal titles={extras?.seals.get(entry.userId) ?? []} onGradient={entry.isCurrentUser} />
         <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
+        <span className="w-full sm:w-auto">
+          <EntryReactions entry={entry} extras={extras} />
+        </span>
       </span>
       <span className="font-semibold">{formatMinutes(entry.minutes)}</span>
       {entry.isCurrentUser ? <span className="text-sm">🔥 {entry.currentStreak}</span> : <Streak value={entry.currentStreak} />}
@@ -118,6 +168,40 @@ export default function RankingPage() {
   const [period, setPeriod] = useState<RankingPeriod>('WEEK')
   // Servidor dormindo: o aviso global (ServerWakeBanner) cuida disso
   const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period], 'ranking')
+  const { showToast } = useApp()
+  const challenges = useApiData(() => socialService.challenges(), [], 'challenges')
+  const reactionsData = useApiData(() => socialService.reactions(), [], 'reactions')
+  const [reactions, setReactions] = useState<Reactions | null>(null)
+  useEffect(() => setReactions(reactionsData.data), [reactionsData.data])
+
+  async function react(userId: number, emoji: string) {
+    try {
+      setReactions(await socialService.react(userId, emoji))
+    } catch (err) {
+      showToast({ variant: 'error', message: getErrorMessage(err) })
+    }
+  }
+
+  // Selos: quem já cumpriu desafios da semana (só no placar da semana)
+  const seals = new Map<number, string[]>()
+  if (period === 'WEEK') {
+    for (const c of challenges.data?.items ?? []) {
+      for (const p of c.participants) {
+        if (p.done) seals.set(p.userId, [...(seals.get(p.userId) ?? []), c.title])
+      }
+    }
+  }
+  const extras: Extras | undefined = reactions
+    ? {
+        emojis: reactions.emojis,
+        reactions: reactions.items,
+        seals,
+        canReact: Boolean(data?.me),
+        onReact: react,
+      }
+    : seals.size > 0
+      ? { emojis: [], reactions: [], seals, canReact: false, onReact: react }
+      : undefined
 
   const selector = (
     <div role="group" aria-label="Período" className="inline-flex rounded-xl bg-slate-100 p-1">
@@ -180,15 +264,16 @@ export default function RankingPage() {
           </p>
         )}
         {data.groupGoal && <GroupGoalBar goal={data.groupGoal} />}
+        {challenges.data && <ChallengesCard week={challenges.data} />}
         {message && (
           <p className="rounded-xl bg-brand-50 px-4 py-3 text-center font-medium text-brand-link">{message}</p>
         )}
         <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Pódio">
-          {podium.map((entry) => <PodiumCard key={entry.userId} entry={entry} />)}
+          {podium.map((entry) => <PodiumCard key={entry.userId} entry={entry} extras={extras} />)}
         </ol>
         {rest.length > 0 && (
           <ol className="space-y-2" aria-label="Demais posições">
-            {rest.map((entry) => <ListRow key={entry.userId} entry={entry} />)}
+            {rest.map((entry) => <ListRow key={entry.userId} entry={entry} extras={extras} />)}
           </ol>
         )}
         <HallOfFame />
