@@ -44,6 +44,9 @@ app:
     # O padrao abaixo serve apenas para desenvolvimento local.
     secret: ${JWT_SECRET:dev-only-secret-change-me-before-deploying-0123456789}
     expiration-hours: ${JWT_EXPIRATION_HOURS:168}
+  admin:
+    # E-mails (separados por virgula) de quem pode gerenciar o ranking: participantes e titulos.
+    emails: ${ADMIN_EMAILS:}
   registration:
     # Defina REGISTRATION_ENABLED=false depois de criar sua conta para fechar o cadastro publico.
     enabled: ${REGISTRATION_ENABLED:true}

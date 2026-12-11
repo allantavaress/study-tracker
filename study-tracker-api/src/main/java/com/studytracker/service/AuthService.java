@@ -30,6 +30,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginAttemptService loginAttemptService;
+    private final AdminService adminService;
     private final boolean registrationEnabled;
     /** Hash ficticio: o login gasta o mesmo tempo exista ou nao o e-mail (evita descobrir contas pelo tempo). */
     private final String dummyHash;
@@ -39,12 +40,14 @@ public class AuthService {
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        LoginAttemptService loginAttemptService,
+                       AdminService adminService,
                        @Value("${app.registration.enabled}") boolean registrationEnabled) {
         this.userRepository = userRepository;
         this.userStatsRepository = userStatsRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.loginAttemptService = loginAttemptService;
+        this.adminService = adminService;
         this.registrationEnabled = registrationEnabled;
         this.dummyHash = passwordEncoder.encode("timing-protection-placeholder");
     }
@@ -125,7 +128,7 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserResponseDTO me(Long userId) {
         return userRepository.findById(userId)
-                .map(UserResponseDTO::from)
+                .map(user -> UserResponseDTO.from(user, adminService.isAdmin(user)))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Entre novamente."));
     }
 
@@ -135,6 +138,7 @@ public class AuthService {
 
     private AuthResponseDTO toAuthResponse(User user) {
         JwtService.IssuedToken token = jwtService.issue(user);
-        return new AuthResponseDTO(token.value(), "Bearer", token.expiresAt(), UserResponseDTO.from(user));
+        return new AuthResponseDTO(token.value(), "Bearer", token.expiresAt(),
+                UserResponseDTO.from(user, adminService.isAdmin(user)));
     }
 }

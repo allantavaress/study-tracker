@@ -14,7 +14,9 @@ import com.studytracker.dto.response.RankingResponseDTO;
 import com.studytracker.dto.response.RankingResponseDTO.Entry;
 import com.studytracker.dto.response.RankingResponseDTO.Me;
 import com.studytracker.enums.RankingPeriod;
+import com.studytracker.entity.RankingSettings;
 import com.studytracker.repository.RankingRepository;
+import com.studytracker.repository.RankingSettingsRepository;
 
 /**
  * Ranking entre amigos: minutos estudados no periodo, desempate pela ofensiva atual e depois
@@ -28,15 +30,18 @@ public class RankingService {
     private static final LocalDate MAX_DATE = LocalDate.of(9999, 12, 31);
 
     private final RankingRepository rankingRepository;
+    private final RankingSettingsRepository settingsRepository;
     private final GamificationService gamificationService;
     private final CurrentUserProvider currentUser;
     private final Clock clock;
 
     public RankingService(RankingRepository rankingRepository,
+                          RankingSettingsRepository settingsRepository,
                           GamificationService gamificationService,
                           CurrentUserProvider currentUser,
                           Clock clock) {
         this.rankingRepository = rankingRepository;
+        this.settingsRepository = settingsRepository;
         this.gamificationService = gamificationService;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -62,7 +67,8 @@ public class RankingService {
                         gamificationService.currentSnapshot(r.getUserId()).current()))
                 .toList();
 
-        List<Entry> entries = rank(rows, userId);
+        RankingSettings settings = settingsRepository.getSettings();
+        List<Entry> entries = withTitles(rank(rows, userId), settings.getFirstTitle(), settings.getLastTitle());
         return new RankingResponseDTO(period, range.from(), range.to(),
                 OffsetDateTime.now(clock), entries, me(entries));
     }
@@ -85,9 +91,27 @@ public class RankingService {
                 }
             }
             entries.add(new Entry(position, row.userId(), row.name(), row.minutes(), row.currentStreak(),
-                    row.userId().equals(currentUserId)));
+                    row.userId().equals(currentUserId), null));
         }
         return entries;
+    }
+
+    /**
+     * Titulos ao vivo: firstTitle para quem esta em 1o (empatados incluidos), lastTitle para quem esta na
+     * ultima posicao. So quando ha disputa: 2+ pessoas, o lider ja estudou e nem todos estao empatados.
+     */
+    static List<Entry> withTitles(List<Entry> entries, String firstTitle, String lastTitle) {
+        if (entries.size() < 2 || entries.get(0).minutes() == 0) {
+            return entries;
+        }
+        int lastPosition = entries.get(entries.size() - 1).position();
+        if (lastPosition == 1) {
+            return entries;
+        }
+        return entries.stream()
+                .map(e -> e.position() == 1 ? e.withTitle(firstTitle)
+                        : e.position() == lastPosition ? e.withTitle(lastTitle) : e)
+                .toList();
     }
 
     static Me me(List<Entry> entries) {

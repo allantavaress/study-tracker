@@ -117,6 +117,8 @@ export interface User {
   id: number
   name: string
   email: string
+  /** Pode gerenciar o ranking (participantes e títulos) */
+  admin?: boolean
 }
 
 export interface AuthResponse {
@@ -165,6 +167,8 @@ export interface RankingEntry {
   minutes: number
   currentStreak: number
   isCurrentUser: boolean
+  /** Título do 1º ou do último lugar, definido pelo admin */
+  title: string | null
 }
 
 export interface Ranking {
@@ -226,4 +230,18 @@ export interface ScheduleItemRequest {
 export interface ScheduleRequest {
   mode: ScheduleMode
   items: ScheduleItemRequest[]
+}
+
+export interface RankingMember {
+  id: number
+  name: string
+  email: string
+  inRanking: boolean
+}
+
+/** Painel do admin do ranking */
+export interface RankingAdmin {
+  firstTitle: string | null
+  lastTitle: string | null
+  members: RankingMember[]
 }

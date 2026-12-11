@@ -9,7 +9,7 @@ import com.studytracker.enums.RankingPeriod;
 
 /**
  * Placar entre os usuarios. Por privacidade, expoe so nome, minutos e ofensiva de cada um:
- * nunca e-mail, metas, topicos, anotacoes ou sessoes.
+ * nunca e-mail, metas, topicos, anotacoes ou sessoes. title = titulo do 1o ou do ultimo lugar (ou nulo).
  */
 public record RankingResponseDTO(RankingPeriod period,
                                  LocalDate from,
@@ -23,7 +23,13 @@ public record RankingResponseDTO(RankingPeriod period,
                         String name,
                         long minutes,
                         int currentStreak,
-                        @JsonProperty("isCurrentUser") boolean isCurrentUser) {
+                        @JsonProperty("isCurrentUser") boolean isCurrentUser,
+                        String title) {
+
+        /** Mesma linha com o titulo do ranking (1o ou ultimo lugar). */
+        public Entry withTitle(String newTitle) {
+            return new Entry(position, userId, name, minutes, currentStreak, isCurrentUser, newTitle);
+        }
     }
 
     /** Situacao do usuario logado: gapToNext = minutos ate quem esta logo acima (0 para o lider). */

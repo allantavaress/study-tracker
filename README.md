@@ -89,7 +89,7 @@ mvn spring-boot:run
 ```
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - As migrations `V1` (tabelas), `V2` (usuário do seed + 8 conquistas), `V3` (senha dos usuários), `V4` (acentos das conquistas) e `V5` (cronograma) rodam sozinhas ao subir.
-- Configuração por variáveis de ambiente: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `CORS_ORIGINS`, `STREAK_MIN_MINUTES` (padrão 15), `JWT_SECRET`, `JWT_EXPIRATION_HOURS` (padrão 168 = 7 dias), `REGISTRATION_ENABLED` (padrão `true`), `AUTH_MAX_FAILED_ATTEMPTS` (5), `AUTH_LOCKOUT_MINUTES` (15).
+- Configuração por variáveis de ambiente: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `CORS_ORIGINS`, `STREAK_MIN_MINUTES` (padrão 15), `JWT_SECRET`, `JWT_EXPIRATION_HOURS` (padrão 168 = 7 dias), `REGISTRATION_ENABLED` (padrão `true`), `AUTH_MAX_FAILED_ATTEMPTS` (5), `AUTH_LOCKOUT_MINUTES` (15), `ADMIN_EMAILS` (e-mails, separados por vírgula, de quem gerencia o ranking; vazio = ninguém).
 - Testes: `mvn test` (unitários + testes ponta a ponta com as migrations reais em H2 modo PostgreSQL, incluindo cadastro, login, troca de senha, backup/restauração, mapa de calor, ranking e isolamento de dados entre usuários). Um dos testes sobe um **PostgreSQL 16 de verdade embutido** (sem Docker) e roda as migrations nele.
 
 ## Contas e login
@@ -97,6 +97,8 @@ mvn spring-boot:run
 Cada pessoa cria a própria conta em `/cadastro` e só enxerga as próprias metas, sessões e conquistas. A sessão dura 7 dias (depois pede login de novo).
 
 Com o deploy da pasta `deploy/` o HTTPS, o segredo do JWT e o mesmo endereço para frontend e API já ficam resolvidos (veja "Colocar no ar"). Sem `JWT_SECRET` o backend usa um segredo de desenvolvimento conhecido e avisa no log; com `REGISTRATION_ENABLED=false` a tela de cadastro passa a dizer que está fechado, mas quem já tem conta continua entrando.
+
+**Admin do ranking:** quem tem o e-mail em `ADMIN_EMAILS` vê o botão "Gerenciar" no Ranking. Lá define o título do 1º e do último colocado (ao vivo, no período que cada um está vendo; só aparecem quando há disputa: 2+ pessoas, o líder já estudou e nem todos estão empatados) e escolhe quem participa do placar. Tirar alguém do ranking não afeta a conta dele.
 
 Segurança: senhas com hash BCrypt; token JWT assinado (HS256) enviado no header `Authorization`; mesma mensagem para e-mail inexistente e senha errada; bloqueio de 15 min após 5 tentativas erradas (em memória; zera se a API reiniciar). Atrás do proxy o bloqueio vale por e-mail, pois a API não confia no cabeçalho `X-Forwarded-For` (que poderia ser forjado para driblar o bloqueio). A troca de senha exige a senha atual e conta tentativas erradas do mesmo jeito. O token fica no `localStorage` do navegador; a CSP do Caddy proíbe scripts de outras origens e scripts inline, o que reduz o risco de ele ser roubado por XSS.
 

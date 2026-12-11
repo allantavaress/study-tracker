@@ -32,7 +32,7 @@ public interface RankingRepository extends Repository<User, Long> {
             FROM users u
             LEFT JOIN goals g ON g.user_id = u.id
             LEFT JOIN study_logs l ON l.goal_id = g.id AND l.study_date BETWEEN :from AND :to
-            WHERE u.email <> :excludedEmail
+            WHERE u.email <> :excludedEmail AND u.in_ranking = TRUE
             GROUP BY u.id, u.name
             """, nativeQuery = true)
     List<UserMinutes> sumMinutesPerUser(@Param("from") LocalDate from,

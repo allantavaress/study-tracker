@@ -12,6 +12,7 @@ import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
+import RankingAdminPage from './pages/RankingAdminPage'
 import SchedulePage from './pages/SchedulePage'
 import { TimerProvider } from './timer/TimerContext'
 
@@ -43,6 +44,7 @@ export default function App() {
               <Route path="historico" element={<HistoryPage />} />
               <Route path="conquistas" element={<AchievementsPage />} />
               <Route path="ranking" element={<RankingPage />} />
+              <Route path="ranking/gerenciar" element={<RankingAdminPage />} />
               <Route path="conta" element={<AccountPage />} />
             </Route>
           </Route>
