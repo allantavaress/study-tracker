@@ -6,11 +6,13 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.studytracker.dto.request.ScheduleBackupDTO;
 import com.studytracker.dto.request.ScheduleItemRequestDTO;
 import com.studytracker.dto.request.ScheduleRequestDTO;
 import com.studytracker.dto.response.ScheduleResponseDTO;
@@ -71,26 +73,11 @@ public class ScheduleService {
         boolean modeChanged = schedule.getMode() != dto.mode();
 
         List<StudyScheduleItem> items = new ArrayList<>();
-        for (int i = 0; i < dto.items().size(); i++) {
-            ScheduleItemRequestDTO itemDto = dto.items().get(i);
-            StudyScheduleItem item = new StudyScheduleItem();
-            item.setSortOrder(i);
-            item.setSubject(itemDto.subject().trim());
-            item.setGoal(itemDto.goalId() == null ? null : goalService.findOwned(itemDto.goalId()));
-            item.setDayOfWeek(semanal ? itemDto.dayOfWeek() : null);
-            items.add(item);
+        for (ScheduleItemRequestDTO itemDto : dto.items()) {
+            Goal goal = itemDto.goalId() == null ? null : goalService.findOwned(itemDto.goalId());
+            items.add(newItem(itemDto.subject(), goal, itemDto.dayOfWeek(), semanal));
         }
-        if (semanal) {
-            // Ordem estavel por dia da semana; dentro do dia, a ordem enviada.
-            items.sort((a, b) -> Integer.compare(a.getDayOfWeek(), b.getDayOfWeek()));
-            for (int i = 0; i < items.size(); i++) {
-                items.get(i).setSortOrder(i);
-            }
-        }
-
-        schedule.setMode(dto.mode());
-        schedule.getItems().clear();
-        schedule.getItems().addAll(items);
+        replaceItems(schedule, dto.mode(), items);
         if (semanal || modeChanged) {
             schedule.setCurrentPosition(0);
             schedule.setCompletedCycles(0);
@@ -98,6 +85,57 @@ public class ScheduleService {
             schedule.setCurrentPosition(0);
         }
         return toResponse(scheduleRepository.save(schedule));
+    }
+
+    /**
+     * Restauracao de backup: substitui o cronograma do usuario pelo do arquivo, inclusive a materia da vez.
+     *
+     * @param goalsByBackupId metas recriadas, pelo id que tinham no arquivo (ja validado pelo ImportService)
+     */
+    @Transactional
+    public void restore(Long userId, ScheduleBackupDTO backup, Map<Long, Goal> goalsByBackupId) {
+        boolean semanal = backup.mode() == ScheduleMode.SEMANAL;
+        StudySchedule schedule = scheduleRepository.findById(userId).orElseGet(() -> new StudySchedule(userId));
+
+        List<StudyScheduleItem> items = new ArrayList<>();
+        for (ScheduleBackupDTO.Item item : backup.items()) {
+            Goal goal = item.goalId() == null ? null : goalsByBackupId.get(item.goalId());
+            items.add(newItem(item.subject(), goal, item.dayOfWeek(), semanal));
+        }
+        replaceItems(schedule, backup.mode(), items);
+
+        int position = backup.currentPosition() == null ? 0 : backup.currentPosition();
+        int cycles = backup.completedCycles() == null ? 0 : backup.completedCycles();
+        schedule.setCurrentPosition(semanal || position >= items.size() ? 0 : position);
+        schedule.setCompletedCycles(semanal ? 0 : cycles);
+        scheduleRepository.save(schedule);
+    }
+
+    /** O cronograma no formato do backup, ou null se o usuario nao tem um. */
+    @Transactional(readOnly = true)
+    public ScheduleBackupDTO exportBackup(Long userId) {
+        return scheduleRepository.findById(userId).map(ScheduleBackupDTO::from).orElse(null);
+    }
+
+    private static StudyScheduleItem newItem(String subject, Goal goal, Integer dayOfWeek, boolean semanal) {
+        StudyScheduleItem item = new StudyScheduleItem();
+        item.setSubject(subject.trim());
+        item.setGoal(goal);
+        item.setDayOfWeek(semanal ? dayOfWeek : null);
+        return item;
+    }
+
+    /** Troca as materias; no SEMANAL ordena por dia da semana (estavel: dentro do dia, a ordem recebida). */
+    private static void replaceItems(StudySchedule schedule, ScheduleMode mode, List<StudyScheduleItem> items) {
+        if (mode == ScheduleMode.SEMANAL) {
+            items.sort((a, b) -> Integer.compare(a.getDayOfWeek(), b.getDayOfWeek()));
+        }
+        for (int i = 0; i < items.size(); i++) {
+            items.get(i).setSortOrder(i);
+        }
+        schedule.setMode(mode);
+        schedule.getItems().clear();
+        schedule.getItems().addAll(items);
     }
 
     @Transactional

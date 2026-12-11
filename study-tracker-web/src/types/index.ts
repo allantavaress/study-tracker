@@ -151,6 +151,8 @@ export interface Heatmap {
 export interface ImportResult {
   goalsImported: number
   studyLogsImported: number
+  /** O arquivo tinha cronograma e ele substituiu o atual */
+  scheduleImported: boolean
   newAchievements: Achievement[]
 }
 

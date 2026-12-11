@@ -45,7 +45,7 @@ deploy/              Colocar no ar: Docker Compose com PostgreSQL, API, Caddy (H
 - Ofensiva (dias seguidos), recorde, conquistas e **aviso de ofensiva em risco** (faixa no dashboard e lembrete à noite, a partir das 19h, se o app estiver aberto).
 - **Mapa de calor** dos últimos 12 meses no dashboard (cor pela quantidade estudada no dia).
 - **Cronômetro / Pomodoro** (25/5/15 min, pausa longa a cada 4, tempos ajustáveis): sobrevive a recarregar a página, mostra o tempo no título da aba, toca um som e notifica no fim de cada fase; "Concluir e registrar" abre o registro com a duração preenchida.
-- **Minha conta**: trocar senha, baixar backup (JSON) e **restaurar backup** (por exemplo, para migrar do modo local para o servidor).
+- **Minha conta**: trocar senha, baixar backup (JSON, com metas, sessões e cronograma) e **restaurar backup** (por exemplo, para migrar do modo local para o servidor).
 - Modo escuro, layout para celular, instalação na tela inicial (PWA).
 
 ## Colocar no ar (servidor com Docker)

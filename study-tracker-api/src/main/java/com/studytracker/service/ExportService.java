@@ -19,13 +19,16 @@ public class ExportService {
 
     private final GoalRepository goalRepository;
     private final StudyLogRepository studyLogRepository;
+    private final ScheduleService scheduleService;
     private final CurrentUserProvider currentUser;
 
     public ExportService(GoalRepository goalRepository,
                          StudyLogRepository studyLogRepository,
+                         ScheduleService scheduleService,
                          CurrentUserProvider currentUser) {
         this.goalRepository = goalRepository;
         this.studyLogRepository = studyLogRepository;
+        this.scheduleService = scheduleService;
         this.currentUser = currentUser;
     }
 
@@ -36,7 +39,7 @@ public class ExportService {
                 .stream().map(GoalResponseDTO::from).toList();
         List<StudyLogResponseDTO> logs = studyLogRepository.findByGoalUserIdOrderByStudyDateAscIdAsc(userId)
                 .stream().map(StudyLogResponseDTO::from).toList();
-        return new ExportDTO(LocalDateTime.now(), goals, logs);
+        return new ExportDTO(LocalDateTime.now(), goals, logs, scheduleService.exportBackup(userId));
     }
 
     public String goalsToCsv(List<GoalResponseDTO> goals) {
