@@ -1,0 +1,51 @@
+name: Backup do banco
+
+# Backup diario do PostgreSQL de producao, CRIPTOGRAFADO (o repositorio e publico: qualquer pessoa logada
+# no GitHub pode baixar artefatos de workflows). Fica disponivel por 30 dias em Actions > Backup do banco.
+#
+# Para ativar, crie dois "Repository secrets" (Settings > Secrets and variables > Actions):
+#   DATABASE_URL       postgresql://USUARIO:SENHA@HOST:5432/BANCO?sslmode=require  (a URL "externa" do banco;
+#                      nao e a JDBC "jdbc:postgresql://..." do Spring)
+#   BACKUP_PASSPHRASE  uma senha longa, guarde-a bem: sem ela o backup nao abre
+# Sem esses secrets o workflow so avisa e termina.
+#
+# Restaurar:  gpg -d backup.sql.gz.gpg | gunzip | psql "postgresql://..."
+on:
+  schedule:
+    - cron: '30 6 * * *' # 03:30 em Brasilia
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Gera o backup criptografado
+        id: dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Defina os secrets DATABASE_URL e BACKUP_PASSPHRASE para ativar o backup."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          file="study_tracker_$(date -u +%Y-%m-%d).sql.gz.gpg"
+          # pg_dump de versao igual ou maior que a do servidor
+          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges "$DATABASE_URL"' \
+            | gzip \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$file" 3<<<"$BACKUP_PASSPHRASE"
+          test -s "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          ls -lh "$file"
+      - uses: actions/upload-artifact@v4
+        if: steps.dump.outputs.skip != 'true'
+        with:
+          name: ${{ steps.dump.outputs.file }}
+          path: ${{ steps.dump.outputs.file }}
+          retention-days: 30
+          if-no-files-found: error
