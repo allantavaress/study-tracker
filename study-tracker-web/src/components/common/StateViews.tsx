@@ -43,9 +43,22 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   )
 }
 
-export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon = '✨',
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+  icon?: string
+}) {
   return (
-    <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-surface p-10 text-center">
+    <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-surface/60 p-10 text-center">
+      <span aria-hidden className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-2xl">
+        {icon}
+      </span>
       <p className="font-semibold text-slate-700">{title}</p>
       {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AchievementBadge from '../components/gamification/AchievementBadge'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
@@ -9,20 +10,43 @@ import SummaryCards from '../components/dashboard/SummaryCards'
 import TodayScheduleCard from '../components/schedule/TodayScheduleCard'
 import { Page } from '../components/layout/PageContainer'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { useApiData } from '../hooks'
 import { dashboardService } from '../services/dashboardService'
 import { formatDate, formatMinutes } from '../utils/formatters'
 
+/** "Bom dia" / "Boa tarde" / "Boa noite" pela hora local. */
+function greeting(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Bom dia'
+  if (hour >= 12 && hour < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
+
+function SectionTitle({ icon, children }: { icon: string; children: string }) {
+  return (
+    <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+      <span aria-hidden className="text-base">{icon}</span>
+      {children}
+    </h2>
+  )
+}
+
 export default function DashboardPage() {
   const { openGoalForm, openStudyLogForm } = useApp()
+  const { user } = useAuth()
   const { data, loading, error, reload } = useApiData(() => dashboardService.get(), [], 'dashboard')
+  // Hora da abertura da tela (saudação e data do cabeçalho)
+  const [now] = useState(() => new Date())
 
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={reload} />
   if (!data) return null
 
   return (
-    <Page title="Dashboard" subtitle="Seu progresso de estudos em um só lugar.">
+    <Page
+      title={user ? `${greeting(now.getHours())}, ${user.name.split(/\s+/)[0]}! 👋` : 'Dashboard'}
+      subtitle={now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()) + ' · seu progresso em um só lugar.'}
+    >
       {data.streakAtRisk && (
         <div
           role="status"
@@ -55,13 +79,14 @@ export default function DashboardPage() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
         <section className="lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Metas ativas</h2>
+            <SectionTitle icon="🎯">Metas ativas</SectionTitle>
             <Link to="/metas" className="text-sm font-medium text-brand-link hover:underline">
               Gerenciar metas
             </Link>
           </div>
           {data.activeGoals.length === 0 ? (
             <EmptyState
+              icon="🎯"
               title="Nenhuma meta em andamento"
               description="Crie uma meta mensurável (horas ou questões) para acompanhar seu avanço."
               action={
@@ -90,13 +115,15 @@ export default function DashboardPage() {
 
         <aside className="space-y-8">
           <section>
-            <h2 className="mb-3 text-lg font-semibold text-slate-900">Últimas sessões</h2>
+            <div className="mb-3">
+              <SectionTitle icon="🕒">Últimas sessões</SectionTitle>
+            </div>
             {data.recentLogs.length === 0 ? (
-              <EmptyState title="Nenhum estudo registrado ainda" />
+              <EmptyState icon="📖" title="Nenhum estudo registrado ainda" description="Use “+ Registrar estudo” no topo." />
             ) : (
-              <ul className="divide-y divide-slate-100 rounded-2xl bg-surface shadow-sm ring-1 ring-slate-200">
+              <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-slate-200">
                 {data.recentLogs.map((log) => (
-                  <li key={log.id} className="p-4">
+                  <li key={log.id} className="p-4 transition-colors hover:bg-slate-50">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="truncate text-sm font-semibold text-slate-800">{log.topic}</p>
                       <span className="shrink-0 text-xs font-medium text-brand-link">
@@ -115,7 +142,7 @@ export default function DashboardPage() {
           {data.recentAchievements.length > 0 && (
             <section>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-slate-900">Conquistas recentes</h2>
+                <SectionTitle icon="🏆">Conquistas recentes</SectionTitle>
                 <Link to="/conquistas" className="text-sm font-medium text-brand-link hover:underline">
                   Ver todas
                 </Link>

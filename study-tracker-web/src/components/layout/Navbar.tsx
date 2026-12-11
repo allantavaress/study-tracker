@@ -20,7 +20,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
           <NavLink to="/" className="flex items-center gap-2 whitespace-nowrap text-lg font-bold" aria-label="Study Tracker, início">
             <span aria-hidden>📚</span>
             <span className="text-ig-gradient">Study Tracker</span>
