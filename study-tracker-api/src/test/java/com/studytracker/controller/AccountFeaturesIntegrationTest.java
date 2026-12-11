@@ -1,5 +1,6 @@
 package com.studytracker.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,6 +25,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Troca de senha, backup (exportar -> importar) e mapa de calor. */
@@ -144,6 +146,82 @@ class AccountFeaturesIntegrationTest {
 
         // Alice continua com os dados dela intactos
         mvc.perform(auth(get("/api/goals"), alice)).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void backupIncludesTheScheduleAndRestoresItLinkedToTheNewGoals() throws Exception {
+        String alice = register(email(), "senha-da-alice-1");
+        long mat = createGoal(alice, "Funcoes", "HORAS", 50);
+        createGoal(alice, "Outra", "HORAS", 50);
+        mvc.perform(auth(put("/api/schedule"), alice).content("""
+                        {"mode":"SEQUENCIAL","items":[
+                          {"subject":"Matematica","goalId":%d},{"subject":"Portugues"},{"subject":"Fisica"}]}
+                        """.formatted(mat)))
+                .andExpect(status().isOk());
+        mvc.perform(auth(post("/api/schedule/advance"), alice)).andExpect(status().isOk());
+
+        String backup = mvc.perform(auth(get("/api/export"), alice).param("format", "json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.schedule.mode").value("SEQUENCIAL"))
+                .andExpect(jsonPath("$.schedule.currentPosition").value(1))
+                .andExpect(jsonPath("$.schedule.items.length()").value(3))
+                .andExpect(jsonPath("$.schedule.items[0].goalId").value(mat))
+                .andReturn().getResponse().getContentAsString();
+
+        String bob = register(email(), "senha-do-bob-22");
+        mvc.perform(auth(post("/api/import"), bob).content(backup))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scheduleImported").value(true));
+
+        long bobsMat = -1;
+        for (JsonNode goal : objectMapper.readTree(mvc.perform(auth(get("/api/goals"), bob)).andReturn()
+                .getResponse().getContentAsString())) {
+            if (goal.get("title").asText().equals("Funcoes")) {
+                bobsMat = goal.get("id").asLong();
+            }
+        }
+        assertThat(bobsMat).isPositive().isNotEqualTo(mat);
+
+        mvc.perform(auth(get("/api/schedule"), bob))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("SEQUENCIAL"))
+                .andExpect(jsonPath("$.currentPosition").value(1))
+                .andExpect(jsonPath("$.items[0].subject").value("Matematica"))
+                .andExpect(jsonPath("$.items[0].goalId").value(bobsMat)) // ligado a meta recriada do Bob
+                .andExpect(jsonPath("$.items[1].goalId").doesNotExist());
+
+        // Substituir com um backup sem cronograma (formato antigo) mantem o cronograma atual
+        String oldFormat = backup.replaceAll(",\"schedule\":\\{.*}}$", "}");
+        assertThat(oldFormat).doesNotContain("\"schedule\"");
+        mvc.perform(auth(post("/api/import"), bob).param("replace", "true").content(oldFormat))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scheduleImported").value(false));
+        mvc.perform(auth(get("/api/schedule"), bob))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(3));
+
+        // Quem nao tem cronograma exporta schedule = null
+        String carol = register(email(), "senha-da-carol-3");
+        mvc.perform(auth(get("/api/export"), carol).param("format", "json"))
+                .andExpect(jsonPath("$.schedule").doesNotExist());
+    }
+
+    @Test
+    void backupWithAnInvalidScheduleIsRejected() throws Exception {
+        String token = register(email(), "senha-forte-123");
+        mvc.perform(auth(post("/api/import"), token).content("""
+                        {"goals":[{"id":1,"title":"A","category":"C","metricType":"HORAS","targetValue":5}],
+                         "studyLogs":[],
+                         "schedule":{"mode":"SEQUENCIAL","items":[{"subject":"X","goalId":7}]}}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("meta 7")));
+        mvc.perform(auth(post("/api/import"), token).content("""
+                        {"goals":[],"studyLogs":[],"schedule":{"mode":"SEMANAL","items":[{"subject":"X"}]}}
+                        """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(auth(get("/api/goals"), token)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(auth(get("/api/schedule"), token)).andExpect(status().isNoContent());
     }
 
     @Test

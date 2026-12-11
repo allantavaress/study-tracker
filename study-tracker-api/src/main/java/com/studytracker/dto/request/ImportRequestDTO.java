@@ -29,7 +29,11 @@ public record ImportRequestDTO(
 
         @NotNull(message = "O arquivo não tem a lista de registros ('studyLogs')")
         @Size(max = 100000, message = "O arquivo tem registros demais (máximo 100000)")
-        List<@Valid @NotNull LogItem> studyLogs) {
+        List<@Valid @NotNull LogItem> studyLogs,
+
+        /** Opcional: backups antigos (ou de quem nao tinha cronograma) nao tem; o cronograma atual fica como esta. */
+        @Valid
+        ScheduleBackupDTO schedule) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record GoalItem(

@@ -146,7 +146,9 @@ function BackupCard() {
       notifyChange()
       showToast({
         variant: 'celebrate',
-        message: `Backup restaurado: ${result.goalsImported} metas e ${result.studyLogsImported} registros.`,
+        message: `Backup restaurado: ${result.goalsImported} metas e ${result.studyLogsImported} registros${
+          result.scheduleImported ? ', além do cronograma' : ''
+        }.`,
         achievements: result.newAchievements,
       })
     } catch (err) {
@@ -160,7 +162,7 @@ function BackupCard() {
   return (
     <Card
       title="Backup dos seus dados"
-      description="Baixe um arquivo com todas as metas e sessões, ou restaure um arquivo baixado antes (por exemplo, para mudar de servidor)."
+      description="Baixe um arquivo com todas as metas, sessões e o cronograma, ou restaure um arquivo baixado antes (por exemplo, para mudar de servidor)."
     >
       {error && <div className="mb-4"><Feedback kind="error">{error}</Feedback></div>}
       <div className="flex flex-wrap gap-3">

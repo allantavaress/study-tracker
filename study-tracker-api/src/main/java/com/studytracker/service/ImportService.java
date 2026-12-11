@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.studytracker.dto.request.ImportRequestDTO;
+import com.studytracker.dto.request.ScheduleBackupDTO;
+import com.studytracker.enums.ScheduleMode;
 import com.studytracker.dto.response.AchievementResponseDTO;
 import com.studytracker.dto.response.ImportResultDTO;
 import com.studytracker.entity.Goal;
@@ -36,6 +38,7 @@ public class ImportService {
     private final UserRepository userRepository;
     private final GoalService goalService;
     private final GamificationService gamificationService;
+    private final ScheduleService scheduleService;
     private final CurrentUserProvider currentUser;
     private final Clock clock;
 
@@ -44,6 +47,7 @@ public class ImportService {
                          UserRepository userRepository,
                          GoalService goalService,
                          GamificationService gamificationService,
+                         ScheduleService scheduleService,
                          CurrentUserProvider currentUser,
                          Clock clock) {
         this.goalRepository = goalRepository;
@@ -51,6 +55,7 @@ public class ImportService {
         this.userRepository = userRepository;
         this.goalService = goalService;
         this.gamificationService = gamificationService;
+        this.scheduleService = scheduleService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -113,7 +118,12 @@ public class ImportService {
         gamificationService.recalculateStats(userId);
         List<AchievementResponseDTO> unlocked = gamificationService.checkAndUnlock(userId);
 
-        return new ImportResultDTO(goalsByBackupId.size(), logs.size(), unlocked);
+        boolean scheduleImported = backup.schedule() != null;
+        if (scheduleImported) {
+            scheduleService.restore(userId, backup.schedule(), goalsByBackupId);
+        }
+
+        return new ImportResultDTO(goalsByBackupId.size(), logs.size(), scheduleImported, unlocked);
     }
 
     private void validate(ImportRequestDTO backup) {
@@ -136,6 +146,19 @@ public class ImportService {
             int right = log.questionsRight() == null ? 0 : log.questionsRight();
             if (right > done) {
                 throw new BusinessException("Arquivo inválido: um registro tem mais acertos do que questões resolvidas.");
+            }
+        }
+        ScheduleBackupDTO schedule = backup.schedule();
+        if (schedule != null) {
+            for (ScheduleBackupDTO.Item item : schedule.items()) {
+                if (item.goalId() != null && !goalIds.containsKey(item.goalId())) {
+                    throw new BusinessException("Arquivo inválido: o cronograma usa a meta " + item.goalId()
+                            + ", que não está no arquivo.");
+                }
+                if (schedule.mode() == ScheduleMode.SEMANAL && item.dayOfWeek() == null) {
+                    throw new BusinessException(
+                            "Arquivo inválido: no cronograma de dias fixos, toda matéria precisa de um dia da semana.");
+                }
             }
         }
     }
