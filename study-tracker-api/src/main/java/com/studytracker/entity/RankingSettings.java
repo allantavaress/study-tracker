@@ -26,4 +26,8 @@ public class RankingSettings {
 
     @Column(name = "last_title", length = 40)
     private String lastTitle;
+
+    /** Meta semanal do grupo em minutos (nulo = sem meta). */
+    @Column(name = "group_weekly_goal_minutes")
+    private Integer groupWeeklyGoalMinutes;
 }

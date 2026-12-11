@@ -122,6 +122,7 @@ public class AuthService {
         }
         loginAttemptService.recordSuccess(attemptKey);
         user.setPasswordHash(passwordEncoder.encode(dto.newPassword()));
+        user.setMustChangePassword(false);
         userRepository.save(user);
     }
 

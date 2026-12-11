@@ -114,6 +114,19 @@ class PostgresIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.week.length()").value(7));
 
+        // Ranking (V6/V8): consultas nativas, setas, meta do grupo e hall da fama no PostgreSQL real
+        mvc.perform(get("/api/ranking").param("period", "MONTH").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[0].minutes").value(120));
+        mvc.perform(get("/api/ranking/hall-of-fame").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications/unread").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        // Push (V9): chave VAPID gerada e guardada no banco
+        mvc.perform(get("/api/push/public-key").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true));
+
         mvc.perform(get("/api/export").param("format", "csv").param("type", "logs")
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());

@@ -14,6 +14,8 @@ import {
 } from '../pwa/pwa'
 import { authService } from '../services/authService'
 import { studyLogService } from '../services/studyLogService'
+import { currentSubscription, disablePush, enablePush, pushSupported } from '../pwa/push'
+import { notificationService } from '../services/notificationService'
 import { notificationsSupported } from '../timer/alerts'
 
 const MIN_PASSWORD = 8
@@ -41,6 +43,7 @@ function Feedback({ kind, children }: { kind: 'error' | 'success'; children: Rea
 }
 
 function ChangePasswordCard() {
+  const { markPasswordChanged } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -59,6 +62,7 @@ function ChangePasswordCard() {
     setDone(false)
     try {
       await authService.changePassword(current, next)
+      markPasswordChanged()
       setDone(true)
       setCurrent('')
       setNext('')
@@ -188,6 +192,95 @@ function BackupCard() {
   )
 }
 
+/** Notificações push: chegam com o site fechado (avisos do ranking, matéria do dia, ofensiva em risco). */
+function PushSection() {
+  const [status, setStatus] = useState<'loading' | 'off' | 'on' | 'unavailable'>('loading')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [publicKey, setPublicKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([notificationService.pushStatus(), currentSubscription()])
+      .then(([server, sub]) => {
+        if (cancelled) return
+        if (!server.enabled || !server.publicKey) {
+          setStatus('unavailable')
+          return
+        }
+        setPublicKey(server.publicKey)
+        setStatus(sub ? 'on' : 'off')
+      })
+      .catch(() => !cancelled && setStatus('unavailable'))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    setInfo(null)
+    try {
+      await action()
+    } catch (err) {
+      setError(err instanceof Error && !axios.isAxiosError(err) ? err.message : getErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const enable = () =>
+    run(async () => {
+      await enablePush(publicKey!)
+      setStatus('on')
+      const { devices } = await notificationService.sendTest()
+      setInfo(`Pronto! Enviamos uma notificação de teste (${devices} ${devices === 1 ? 'aparelho' : 'aparelhos'}).`)
+    })
+  const disable = () =>
+    run(async () => {
+      await disablePush()
+      setStatus('off')
+    })
+  const test = () =>
+    run(async () => {
+      const { devices } = await notificationService.sendTest()
+      setInfo(`Notificação de teste enviada para ${devices} ${devices === 1 ? 'aparelho' : 'aparelhos'}.`)
+    })
+
+  return (
+    <div className="space-y-3">
+      <p>
+        Com as notificações ativadas, você recebe no celular ou no computador, <strong>mesmo com o site fechado</strong>:
+        quando alguém te ultrapassa no ranking, quando o grupo bate a meta, a matéria do dia no cronograma (8h) e um
+        lembrete às 20h se a ofensiva estiver em risco. Também avisam quando um Pomodoro termina.
+      </p>
+      {error && <Feedback kind="error">{error}</Feedback>}
+      {info && <Feedback kind="success">{info}</Feedback>}
+      {status === 'loading' && <p className="text-slate-500">Verificando…</p>}
+      {status === 'unavailable' && <p className="text-slate-500">As notificações não estão disponíveis no momento.</p>}
+      {status === 'off' && (
+        <button type="button" className={primaryButtonClass} onClick={enable} disabled={busy}>
+          {busy ? 'Ativando…' : '🔔 Ativar notificações neste aparelho'}
+        </button>
+      )}
+      {status === 'on' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-emerald-700 dark:text-[#34d399]">✅ Ativadas neste aparelho</span>
+          <button type="button" className={secondaryButtonClass} onClick={test} disabled={busy}>
+            Enviar teste
+          </button>
+          <button type="button" className={secondaryButtonClass} onClick={disable} disabled={busy}>
+            Desativar
+          </button>
+        </div>
+      )}
+      <p className="text-xs text-slate-500">No iPhone, as notificações só funcionam com o app instalado na tela de início.</p>
+    </div>
+  )
+}
+
 function InstallCard() {
   const [installable, setInstallable] = useState(canPromptInstall)
   const [installed, setInstalled] = useState(isRunningInstalled)
@@ -223,22 +316,32 @@ function InstallCard() {
         )}
 
         <div className="border-t border-slate-200 pt-4">
-          <p>
-            Notificações avisam quando um Pomodoro termina e, a partir das 19h, se a ofensiva do dia ainda não estiver
-            garantida (com o app aberto ou em segundo plano).
-          </p>
-          <div className="mt-3">
-            {permission === 'granted' && <Feedback kind="success">Notificações ativadas.</Feedback>}
-            {permission === 'default' && (
-              <button type="button" className={secondaryButtonClass} onClick={enableNotifications}>
-                🔔 Ativar notificações
-              </button>
-            )}
-            {permission === 'denied' && (
-              <p className="text-slate-500">As notificações estão bloqueadas. Libere nas configurações do site no navegador.</p>
-            )}
-            {permission === 'unsupported' && <p className="text-slate-500">Este navegador não suporta notificações.</p>}
-          </div>
+          {pushSupported() ? (
+            <PushSection />
+          ) : (
+            <>
+              <p>
+                Notificações avisam quando um Pomodoro termina e, a partir das 19h, se a ofensiva do dia ainda não estiver
+                garantida (com o app aberto ou em segundo plano).
+              </p>
+              <div className="mt-3">
+                {permission === 'granted' && <Feedback kind="success">Notificações ativadas.</Feedback>}
+                {permission === 'default' && (
+                  <button type="button" className={secondaryButtonClass} onClick={enableNotifications}>
+                    🔔 Ativar notificações
+                  </button>
+                )}
+                {permission === 'denied' && (
+                  <p className="text-slate-500">As notificações estão bloqueadas. Libere nas configurações do site no navegador.</p>
+                )}
+                {permission === 'unsupported' && (
+                  <p className="text-slate-500">
+                    Este navegador não suporta notificações. No iPhone, instale o app na tela de início primeiro.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Card>

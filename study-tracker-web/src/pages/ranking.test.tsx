@@ -4,10 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../context/AppContext'
 import { rankingService } from '../services/rankingService'
-import type { Ranking } from '../types'
+import type { HallOfFame, Ranking } from '../types'
 import RankingPage from './RankingPage'
 
-vi.mock('../services/rankingService', () => ({ rankingService: { getRanking: vi.fn() } }))
+vi.mock('../services/rankingService', () => ({ rankingService: { getRanking: vi.fn(), getHallOfFame: vi.fn() } }))
 const mocked = vi.mocked(rankingService)
 
 let currentUser: { id: number; name: string; email: string; admin?: boolean } | null = null
@@ -19,12 +19,30 @@ const ranking: Ranking = {
   to: '2026-12-13',
   generatedAt: '2026-12-10T21:30:00-03:00',
   entries: [
-    { position: 1, userId: 4, name: 'Jonas Emanuel', minutes: 410, currentStreak: 4, isCurrentUser: false, title: 'Rei dos Estudos' },
-    { position: 2, userId: 2, name: 'Allan', minutes: 375, currentStreak: 9, isCurrentUser: true, title: null },
-    { position: 3, userId: 5, name: 'Pedro Henrique', minutes: 120, currentStreak: 1, isCurrentUser: false, title: null },
-    { position: 4, userId: 6, name: 'João Pedro', minutes: 0, currentStreak: 0, isCurrentUser: false, title: 'Lanterninha' },
+    { position: 1, userId: 4, name: 'Jonas Emanuel', minutes: 410, currentStreak: 4, isCurrentUser: false, title: 'Rei dos Estudos', positionChange: 1 },
+    { position: 2, userId: 2, name: 'Allan', minutes: 375, currentStreak: 9, isCurrentUser: true, title: null, positionChange: -1 },
+    { position: 3, userId: 5, name: 'Pedro Henrique', minutes: 120, currentStreak: 1, isCurrentUser: false, title: null, positionChange: 0 },
+    { position: 4, userId: 6, name: 'João Pedro', minutes: 0, currentStreak: 0, isCurrentUser: false, title: 'Lanterninha', positionChange: null },
   ],
   me: { position: 2, minutes: 375, gapToNext: 35, gapToLeader: 35 },
+  groupGoal: null,
+}
+
+const hall: HallOfFame = {
+  firstTitle: 'Gênio alfa',
+  lastTitle: 'Lanterna',
+  weeks: [
+    {
+      from: '2026-11-30',
+      to: '2026-12-06',
+      first: [{ userId: 4, name: 'Jonas Emanuel', minutes: 600 }],
+      last: [{ userId: 6, name: 'João Pedro', minutes: 0 }],
+    },
+  ],
+  standings: [
+    { userId: 4, name: 'Jonas Emanuel', firsts: 3, lasts: 0, firstStreak: 2, isCurrentUser: false },
+    { userId: 6, name: 'João Pedro', firsts: 0, lasts: 1, firstStreak: 0, isCurrentUser: false },
+  ],
 }
 
 function renderPage() {
@@ -39,6 +57,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mocked.getHallOfFame.mockResolvedValue({ firstTitle: null, lastTitle: null, weeks: [], standings: [] })
   currentUser = { id: 2, name: 'Allan', email: 'allan@example.com', admin: false }
 })
 
@@ -66,6 +85,32 @@ describe('RankingPage', () => {
     expect(within(podium[0]).getByTestId('ranking-title')).toHaveTextContent('👑Rei dos Estudos')
     expect(within(screen.getAllByTestId('list-entry')[0]).getByTestId('ranking-title')).toHaveTextContent('🐢Lanterninha')
     expect(screen.getAllByTestId('ranking-title')).toHaveLength(2)
+  })
+
+  it('mostra setas de subiu/desceu, a meta do grupo e o hall da fama', async () => {
+    mocked.getRanking.mockResolvedValue({
+      ...ranking,
+      groupGoal: { targetMinutes: 1800, totalMinutes: 905, from: '2026-12-07', to: '2026-12-13' },
+    })
+    mocked.getHallOfFame.mockResolvedValue(hall)
+    renderPage()
+
+    const podium = await screen.findAllByTestId('podium-entry')
+    expect(within(podium[0]).getByTestId('position-change')).toHaveTextContent('▲1')
+    expect(within(podium[0]).getByLabelText('Subiu 1 posição desde ontem')).toBeInTheDocument()
+    expect(within(podium[1]).getByTestId('position-change')).toHaveTextContent('▼1')
+    expect(within(podium[2]).getByTestId('position-change')).toHaveTextContent('–')
+    expect(within(screen.getAllByTestId('list-entry')[0]).queryByTestId('position-change')).not.toBeInTheDocument()
+
+    expect(screen.getByTestId('group-goal')).toHaveTextContent('15h 5m de 30h (50%) — faltam 14h 55m juntos.')
+
+    expect(await screen.findAllByTestId('hall-week')).toHaveLength(1)
+    expect(screen.getByTestId('hall-week')).toHaveTextContent('Gênio alfa: Jonas Emanuel (10h)')
+    expect(screen.getByTestId('hall-week')).toHaveTextContent('Lanterna: João Pedro (0min)')
+    const standings = screen.getAllByTestId('hall-standing')
+    expect(standings[0]).toHaveTextContent('👑 3x')
+    expect(standings[0]).toHaveTextContent('Gênio alfa 2 semanas seguidas')
+    expect(standings[1]).toHaveTextContent('🐢 1x')
   })
 
   it('só o admin vê o botão Gerenciar', async () => {

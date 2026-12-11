@@ -98,7 +98,11 @@ Cada pessoa cria a própria conta em `/cadastro` e só enxerga as próprias meta
 
 Com o deploy da pasta `deploy/` o HTTPS, o segredo do JWT e o mesmo endereço para frontend e API já ficam resolvidos (veja "Colocar no ar"). Sem `JWT_SECRET` o backend usa um segredo de desenvolvimento conhecido e avisa no log; com `REGISTRATION_ENABLED=false` a tela de cadastro passa a dizer que está fechado, mas quem já tem conta continua entrando.
 
-**Admin do ranking:** quem tem o e-mail em `ADMIN_EMAILS` vê o botão "Gerenciar" no Ranking. Lá define o título do 1º e do último colocado (ao vivo, no período que cada um está vendo; só aparecem quando há disputa: 2+ pessoas, o líder já estudou e nem todos estão empatados) e escolhe quem participa do placar. Tirar alguém do ranking não afeta a conta dele.
+**Admin do ranking:** quem tem o e-mail em `ADMIN_EMAILS` vê o botão "Gerenciar" no Ranking. Lá define o título do 1º e do último colocado (ao vivo, no período que cada um está vendo; só aparecem quando há disputa: 2+ pessoas, o líder já estudou e nem todos estão empatados), a meta semanal do grupo, quem participa do placar (tirar alguém não afeta a conta dele) e gera uma senha provisória para quem esqueceu a sua (a pessoa entra com ela e o app pede para trocá-la).
+
+**Ranking:** setas de subiu/desceu em relação a ontem, barra da meta do grupo e hall da fama (semanas fechadas: quem terminou em 1º e em último, quantas vezes e sequência de 1º lugar). Quando alguém ultrapassa você na semana, ou o grupo bate a meta, chega um aviso no app.
+
+**Notificações push:** em Minha conta, "Ativar notificações neste aparelho". Chegam com o site fechado: ultrapassagens, meta do grupo, matéria do dia no cronograma (8h) e ofensiva em risco (20h). As chaves VAPID são geradas sozinhas e guardadas no banco (`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` fixam outras; `PUSH_ENABLED=false` desliga). No iPhone, só com o app instalado na tela de início.
 
 Segurança: senhas com hash BCrypt; token JWT assinado (HS256) enviado no header `Authorization`; mesma mensagem para e-mail inexistente e senha errada; bloqueio de 15 min após 5 tentativas erradas (em memória; zera se a API reiniciar). Atrás do proxy o bloqueio vale por e-mail, pois a API não confia no cabeçalho `X-Forwarded-For` (que poderia ser forjado para driblar o bloqueio). A troca de senha exige a senha atual e conta tentativas erradas do mesmo jeito. O token fica no `localStorage` do navegador; a CSP do Caddy proíbe scripts de outras origens e scripts inline, o que reduz o risco de ele ser roubado por XSS.
 

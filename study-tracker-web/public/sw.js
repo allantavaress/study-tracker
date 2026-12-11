@@ -1,6 +1,6 @@
 /* Service worker do Study Tracker: abre o app mesmo com internet instavel e mostra notificacoes.
  * Nunca guarda respostas da API (dados sempre frescos e nada pessoal em cache). */
-const CACHE = 'study-tracker-v1'
+const CACHE = 'study-tracker-v2'
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -62,6 +62,24 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       const existing = clients.find((client) => 'focus' in client)
       return existing ? existing.focus() : self.clients.openWindow('/')
+    }),
+  )
+})
+
+// Push do servidor (avisos do ranking e lembretes): chega mesmo com o site fechado
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { body: event.data ? event.data.text() : '' }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Study Tracker', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: data.url || '/' },
     }),
   )
 })

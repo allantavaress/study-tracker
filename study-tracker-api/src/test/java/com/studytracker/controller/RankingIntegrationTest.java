@@ -135,7 +135,7 @@ class RankingIntegrationTest {
         var names = new java.util.ArrayList<String>();
         entry.fieldNames().forEachRemaining(names::add);
         assertThat(names).containsExactlyInAnyOrder("position", "userId", "name", "minutes", "currentStreak",
-                "isCurrentUser", "title");
+                "isCurrentUser", "title", "positionChange");
     }
 
     @Test

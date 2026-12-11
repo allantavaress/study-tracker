@@ -8,7 +8,7 @@ import type { RankingAdmin } from '../types'
 import RankingAdminPage from './RankingAdminPage'
 
 vi.mock('../services/rankingService', () => ({
-  rankingService: { getAdmin: vi.fn(), setTitles: vi.fn(), setMember: vi.fn() },
+  rankingService: { getAdmin: vi.fn(), setTitles: vi.fn(), setMember: vi.fn(), resetPassword: vi.fn(), setGroupGoal: vi.fn() },
 }))
 const mocked = vi.mocked(rankingService)
 
@@ -18,6 +18,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: currentUser }
 const panel: RankingAdmin = {
   firstTitle: null,
   lastTitle: null,
+  groupWeeklyGoalMinutes: null,
   members: [
     { id: 1, name: 'Allan', email: 'allan@example.com', inRanking: true },
     { id: 2, name: 'Jonas', email: 'jonas@example.com', inRanking: true },
@@ -82,5 +83,35 @@ describe('RankingAdminPage', () => {
     const row = screen.getAllByTestId('ranking-member')[1]
     expect(within(row).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByText(/1 de 3 contas/)).toBeInTheDocument()
+  })
+
+  it('gera senha provisória para outra pessoa (não para si mesmo)', async () => {
+    mocked.getAdmin.mockResolvedValue(panel)
+    mocked.resetPassword.mockResolvedValue({ userId: 2, name: 'Jonas', email: 'jonas@example.com', temporaryPassword: 'Ab3dEf7hJk' })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+
+    await screen.findByRole('button', { name: 'Nova senha para Jonas' })
+    expect(screen.queryByRole('button', { name: 'Nova senha para Allan' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nova senha para Jonas' }))
+    expect(mocked.resetPassword).toHaveBeenCalledWith(2)
+    expect(await screen.findByTestId('temporary-password')).toHaveTextContent('Ab3dEf7hJk')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByTestId('temporary-password')).not.toBeInTheDocument()
+  })
+
+  it('salva a meta do grupo em horas', async () => {
+    mocked.getAdmin.mockResolvedValue(panel)
+    mocked.setGroupGoal.mockResolvedValue({ ...panel, groupWeeklyGoalMinutes: 1650 })
+    renderPage()
+
+    const input = await screen.findByLabelText(/Horas por semana/)
+    await userEvent.type(input, '27,5')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar meta' }))
+    expect(mocked.setGroupGoal).toHaveBeenCalledWith(1650)
+    expect(await screen.findByText('Meta do grupo salva.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Horas por semana/)).toHaveValue('27.5')
   })
 })

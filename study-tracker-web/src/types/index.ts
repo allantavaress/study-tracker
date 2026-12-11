@@ -119,6 +119,8 @@ export interface User {
   email: string
   /** Pode gerenciar o ranking (participantes e títulos) */
   admin?: boolean
+  /** Entrou com senha provisória (gerada pelo admin) e ainda não trocou */
+  mustChangePassword?: boolean
 }
 
 export interface AuthResponse {
@@ -169,6 +171,8 @@ export interface RankingEntry {
   isCurrentUser: boolean
   /** Título do 1º ou do último lugar, definido pelo admin */
   title: string | null
+  /** Posições ganhas desde ontem (positivo subiu, negativo desceu); null = sem comparação */
+  positionChange: number | null
 }
 
 export interface Ranking {
@@ -180,6 +184,47 @@ export interface Ranking {
   entries: RankingEntry[]
   /** Situacao do usuario logado; gapToNext = minutos ate quem esta logo acima */
   me: { position: number; minutes: number; gapToNext: number; gapToLeader: number } | null
+  /** Meta semanal do grupo (sempre a semana atual); null = sem meta */
+  groupGoal: GroupGoal | null
+}
+
+export interface GroupGoal {
+  targetMinutes: number
+  totalMinutes: number
+  from: string
+  to: string
+}
+
+export interface HallOfFamePerson {
+  userId: number
+  name: string
+  minutes: number
+}
+
+export interface HallOfFameWeek {
+  from: string
+  to: string
+  first: HallOfFamePerson[]
+  last: HallOfFamePerson[]
+}
+
+export interface HallOfFameStanding {
+  userId: number
+  name: string
+  firsts: number
+  lasts: number
+  /** Semanas seguidas em 1º, terminando na última semana fechada */
+  firstStreak: number
+  isCurrentUser: boolean
+}
+
+/** Semanas já fechadas: quem terminou em 1º e em último */
+export interface HallOfFame {
+  firstTitle: string | null
+  lastTitle: string | null
+  /** Mais recente primeiro */
+  weeks: HallOfFameWeek[]
+  standings: HallOfFameStanding[]
 }
 
 /** SEMANAL: cada matéria tem dia fixo. SEQUENCIAL: fila sem dia fixo, a matéria da vez só muda quando é estudada. */
@@ -243,5 +288,26 @@ export interface RankingMember {
 export interface RankingAdmin {
   firstTitle: string | null
   lastTitle: string | null
+  groupWeeklyGoalMinutes: number | null
   members: RankingMember[]
+}
+
+/** Senha provisória gerada pelo admin (mostrada uma única vez) */
+export interface TemporaryPassword {
+  userId: number
+  name: string
+  email: string
+  temporaryPassword: string
+}
+
+export interface AppNotification {
+  id: number
+  message: string
+  createdAt: string
+}
+
+export interface PushStatus {
+  enabled: boolean
+  publicKey: string | null
+  subscribed: boolean
 }

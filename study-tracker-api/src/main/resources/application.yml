@@ -44,6 +44,16 @@ app:
     # O padrao abaixo serve apenas para desenvolvimento local.
     secret: ${JWT_SECRET:dev-only-secret-change-me-before-deploying-0123456789}
     expiration-hours: ${JWT_EXPIRATION_HOURS:168}
+  push:
+    # Notificacoes push (com o site fechado). As chaves VAPID sao geradas sozinhas e guardadas no banco;
+    # defina VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY so se quiser fixa-las.
+    enabled: ${PUSH_ENABLED:true}
+    subject: ${PUSH_SUBJECT:mailto:study-tracker@example.com}
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    # Lembretes (fuso app.zone): materia do dia no cronograma e ofensiva que acaba hoje
+    schedule-cron: "0 0 8 * * *"
+    streak-cron: "0 0 20 * * *"
   admin:
     # E-mails (separados por virgula) de quem pode gerenciar o ranking: participantes e titulos.
     emails: ${ADMIN_EMAILS:}
