@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { GuestOnly, RequireAuth } from './components/auth/RouteGuards'
+import ServerWakeBanner from './components/common/ServerWakeBanner'
 import PageContainer from './components/layout/PageContainer'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider } from './context/AuthContext'
@@ -19,6 +20,7 @@ import { TimerProvider } from './timer/TimerContext'
 export default function App() {
   return (
     <BrowserRouter>
+      <ServerWakeBanner />
       <AuthProvider>
         <Routes>
           <Route element={<GuestOnly />}>
