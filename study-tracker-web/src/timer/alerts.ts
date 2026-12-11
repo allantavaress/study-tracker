@@ -36,9 +36,9 @@ export function requestNotificationPermission(): void {
   }
 }
 
-export function notify(title: string, body: string): void {
+export function notify(title: string, body: string, tag = 'study-tracker-timer'): void {
   if (!notificationsSupported() || Notification.permission !== 'granted' || !document.hidden) return
-  const options: NotificationOptions = { body, icon: '/icons/icon-192.png', tag: 'study-tracker-timer' }
+  const options: NotificationOptions = { body, icon: '/icons/icon-192.png', tag }
   // No celular (PWA) so o service worker consegue mostrar notificacoes
   const fallback = () => {
     try {

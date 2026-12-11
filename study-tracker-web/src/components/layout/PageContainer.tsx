@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Outlet } from 'react-router-dom'
 import TimerWidget from '../../timer/TimerWidget'
 import StreakReminder from '../gamification/StreakReminder'
+import ScheduleReminder from '../schedule/ScheduleReminder'
 import Navbar from './Navbar'
 
 interface PageProps {
@@ -38,6 +39,7 @@ export default function PageContainer() {
       </main>
       <TimerWidget />
       <StreakReminder />
+      <ScheduleReminder />
     </div>
   )
 }

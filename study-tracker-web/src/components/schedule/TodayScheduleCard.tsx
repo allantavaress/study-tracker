@@ -1,12 +1,24 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useApiData } from '../../hooks'
 import { scheduleService } from '../../services/scheduleService'
+import { notificationsSupported } from '../../timer/alerts'
+import { isoDayOfWeek } from '../../utils/scheduleReminder'
+
+const weekdayLabels = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
+
+function todayLabel(today: string): string {
+  return `Hoje é ${weekdayLabels[isoDayOfWeek(today) - 1]}.`
+}
 
 /** Card do dashboard: o que o cronograma pede hoje. Não aparece para quem não tem cronograma. */
 export default function TodayScheduleCard() {
   const { openStudyLogForm } = useApp()
   const { data: schedule } = useApiData(() => scheduleService.get())
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    notificationsSupported() ? Notification.permission : 'unsupported',
+  )
 
   if (!schedule) return null
 
@@ -27,6 +39,10 @@ export default function TodayScheduleCard() {
           Ver cronograma
         </Link>
       </div>
+
+      {sequential ? null : (
+        <p className="mt-1 text-sm text-slate-500">{todayLabel(schedule.today)}</p>
+      )}
 
       {entries.length === 0 ? (
         <p className="mt-2 text-sm text-slate-500">Nada programado para hoje. Dia livre! 🎉</p>
@@ -57,6 +73,21 @@ export default function TodayScheduleCard() {
             </li>
           ))}
         </ul>
+      )}
+
+      {permission === 'default' && (
+        <button
+          type="button"
+          className="mt-3 text-xs font-semibold text-brand-link hover:underline"
+          onClick={() => {
+            if (!notificationsSupported()) return
+            void Notification.requestPermission()
+              .then(setPermission)
+              .catch(() => undefined)
+          }}
+        >
+          🔔 Avisar também por notificação quando o portal estiver em segundo plano
+        </button>
       )}
     </section>
   )
