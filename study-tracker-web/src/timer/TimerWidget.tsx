@@ -33,7 +33,7 @@ export default function TimerWidget() {
   }, [open])
 
   return (
-    <div className="fixed right-4 bottom-20 z-40 flex flex-col items-end gap-3 md:bottom-6">
+    <div className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-3 md:bottom-6">
       {open && <TimerPanel onClose={() => setOpen(false)} />}
 
       <button

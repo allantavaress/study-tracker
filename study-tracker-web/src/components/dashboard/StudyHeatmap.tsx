@@ -27,7 +27,7 @@ function describe(day: HeatmapDay, minStreakMinutes: number): string {
 
 /** "Mapa de calor" do ultimo ano, no estilo do GitHub, com as cores do degrade da marca. */
 export default function StudyHeatmap() {
-  const { data, error, reload } = useApiData(() => statsService.heatmap(365))
+  const { data, error, reload } = useApiData(() => statsService.heatmap(365), [], 'heatmap')
   const scrollRef = useRef<HTMLDivElement>(null)
   const { weeks, monthLabels } = useMemo(
     () => (data ? buildHeatmapWeeks(data.days) : { weeks: [], monthLabels: [] }),

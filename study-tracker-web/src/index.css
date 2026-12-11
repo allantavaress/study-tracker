@@ -99,3 +99,74 @@
 
 .animate-toast-in { animation: toast-in 0.25s ease-out; }
 .animate-pop { animation: pop 0.45s ease-out; }
+
+/* ---- Fluidez ---- */
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.animate-page-in { animation: page-in 0.22s ease-out both; }
+.animate-fade-in { animation: fade-in 0.18s ease-out both; }
+.animate-sheet-in { animation: sheet-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+/* Bloco "fantasma" enquanto os dados chegam */
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-slate-100) 25%,
+    var(--color-slate-200) 37%,
+    var(--color-slate-100) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Em @layer base: as classes do Tailwind (transition-*, scale-*) continuam valendo por cima */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Botões e links "afundam" levemente ao toque */
+  button:not(:disabled):active,
+  a[href]:active {
+    transform: scale(0.97);
+  }
+  button,
+  a[href] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+    touch-action: manipulation;
+  }
+}
+
+/* Quem pediu menos movimento no sistema não vê animações */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -15,7 +15,7 @@ import { formatDate, formatMinutes } from '../utils/formatters'
 
 export default function DashboardPage() {
   const { openGoalForm, openStudyLogForm } = useApp()
-  const { data, loading, error, reload } = useApiData(() => dashboardService.get())
+  const { data, loading, error, reload } = useApiData(() => dashboardService.get(), [], 'dashboard')
 
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={reload} />

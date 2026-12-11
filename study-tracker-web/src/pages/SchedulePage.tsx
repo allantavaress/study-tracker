@@ -173,7 +173,7 @@ function QueueView({ schedule, onChange }: { schedule: Schedule; onChange: (s: S
 
 export default function SchedulePage() {
   const { notifyChange, showToast } = useApp()
-  const { data, loading, error, reload } = useApiData(() => scheduleService.get())
+  const { data, loading, error, reload } = useApiData(() => scheduleService.get(), [], 'schedule')
   const [editing, setEditing] = useState(false)
   const [local, setLocal] = useState<Schedule | null>(null)
 

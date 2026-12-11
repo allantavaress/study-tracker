@@ -15,7 +15,7 @@ function todayLabel(today: string): string {
 /** Card do dashboard: o que o cronograma pede hoje. Não aparece para quem não tem cronograma. */
 export default function TodayScheduleCard() {
   const { openStudyLogForm } = useApp()
-  const { data: schedule } = useApiData(() => scheduleService.get())
+  const { data: schedule } = useApiData(() => scheduleService.get(), [], 'schedule')
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     notificationsSupported() ? Notification.permission : 'unsupported',
   )

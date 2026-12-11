@@ -117,7 +117,7 @@ export default function RankingPage() {
   const { user } = useAuth()
   const [period, setPeriod] = useState<RankingPeriod>('WEEK')
   // Servidor dormindo: o aviso global (ServerWakeBanner) cuida disso
-  const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period])
+  const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period], 'ranking')
 
   const selector = (
     <div role="group" aria-label="Período" className="inline-flex rounded-xl bg-slate-100 p-1">

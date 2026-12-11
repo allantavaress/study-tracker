@@ -1,7 +1,27 @@
 import type { ReactNode } from 'react'
 import { secondaryButtonClass } from './Modal'
 
+/**
+ * Enquanto os dados chegam: blocos "fantasma" no formato de cards, em vez de um spinner sozinho.
+ * O texto continua lá para leitores de tela.
+ */
 export function LoadingState({ label = 'Carregando…' }: { label?: string }) {
+  return (
+    <div role="status" aria-live="polite" className="animate-fade-in space-y-4">
+      <span className="sr-only">{label}</span>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-hidden>
+        <div className="skeleton h-28" />
+        <div className="skeleton h-28" />
+        <div className="skeleton h-28" />
+      </div>
+      <div className="skeleton h-40" aria-hidden />
+      <div className="skeleton h-16" aria-hidden />
+    </div>
+  )
+}
+
+/** Spinner pequeno, para quando ainda não há tela (ex.: verificando a sessão). */
+export function Spinner({ label = 'Carregando…' }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-slate-500" role="status">
       <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />

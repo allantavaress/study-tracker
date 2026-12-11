@@ -7,7 +7,7 @@ const names = (people: HallOfFamePerson[]) => people.map((p) => p.name).join(', 
 
 /** Semanas já fechadas: quem terminou em 1º e em último, e quantas vezes cada um. */
 export default function HallOfFame() {
-  const { data, error } = useApiData(() => rankingService.getHallOfFame(), [])
+  const { data, error } = useApiData(() => rankingService.getHallOfFame(), [], 'hall-of-fame')
   if (error || !data) return null
   if (data.weeks.length === 0) {
     return (
