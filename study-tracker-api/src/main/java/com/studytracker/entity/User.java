@@ -34,6 +34,10 @@ public class User {
     @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
+    /** Aparece no ranking (o admin pode tirar e colocar de volta). */
+    @Column(name = "in_ranking", nullable = false)
+    private boolean inRanking = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

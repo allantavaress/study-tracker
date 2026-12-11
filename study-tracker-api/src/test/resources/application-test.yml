@@ -8,3 +8,6 @@ spring:
     hibernate:
       # O esquema vem das migrations Flyway; a validacao de tipos e feita contra o PostgreSQL real.
       ddl-auto: none
+app:
+  admin:
+    emails: admin-ranking@example.com

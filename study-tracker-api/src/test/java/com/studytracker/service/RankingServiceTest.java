@@ -51,4 +51,34 @@ class RankingServiceTest {
         assertThat(leader.gapToNext()).isZero();
         assertThat(leader.gapToLeader()).isZero();
     }
+    @Test
+    void titlesGoToFirstAndLastIncludingTies() {
+        List<Entry> entries = RankingService.withTitles(RankingService.rank(List.of(
+                new Row(1L, "A", 90, 0),
+                new Row(2L, "B", 90, 0),
+                new Row(3L, "C", 40, 0),
+                new Row(4L, "D", 0, 0),
+                new Row(5L, "E", 0, 0)), 1L), "Rei", "Lanterna");
+
+        assertThat(entries).extracting(Entry::title).containsExactly("Rei", "Rei", null, "Lanterna", "Lanterna");
+    }
+
+    @Test
+    void noTitlesWithoutARealDispute() {
+        // Ninguem estudou ainda (segunda de manha)
+        assertThat(RankingService.withTitles(RankingService.rank(List.of(
+                new Row(1L, "A", 0, 0), new Row(2L, "B", 0, 0)), 1L), "Rei", "Lanterna"))
+                .extracting(Entry::title).containsOnlyNulls();
+        // Todos empatados
+        assertThat(RankingService.withTitles(RankingService.rank(List.of(
+                new Row(1L, "A", 30, 1), new Row(2L, "B", 30, 1)), 1L), "Rei", "Lanterna"))
+                .extracting(Entry::title).containsOnlyNulls();
+        // Sozinho no ranking
+        assertThat(RankingService.withTitles(RankingService.rank(List.of(new Row(1L, "A", 30, 1)), 1L), "Rei", "Lanterna"))
+                .extracting(Entry::title).containsOnlyNulls();
+        // Titulos nao definidos
+        assertThat(RankingService.withTitles(RankingService.rank(List.of(
+                new Row(1L, "A", 30, 1), new Row(2L, "B", 0, 0)), 1L), null, null))
+                .extracting(Entry::title).containsOnlyNulls();
+    }
 }

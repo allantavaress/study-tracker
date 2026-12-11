@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { Page } from '../components/layout/PageContainer'
+import { useAuth } from '../context/AuthContext'
 import { useApiData } from '../hooks'
 import { rankingService } from '../services/rankingService'
 import type { Ranking, RankingEntry, RankingPeriod } from '../types'
@@ -32,6 +34,27 @@ export function motivation(ranking: Ranking): string | null {
   return `Faltam ${formatMinutes(me.gapToNext)} para ultrapassar ${above.name}.`
 }
 
+/** Título do 1º (coroa) ou do último lugar, escolhido pelo admin. */
+export function TitleBadge({ entry, onGradient = false }: { entry: RankingEntry; onGradient?: boolean }) {
+  if (!entry.title) return null
+  const first = entry.position === 1
+  const style = onGradient
+    ? 'bg-white/20 text-white'
+    : first
+      ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+      : 'bg-[#e5e7eb] text-[#374151] dark:bg-white/10 dark:text-[#e5e5e5]'
+  return (
+    <span
+      data-testid="ranking-title"
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${style}`}
+      title={first ? 'Título do 1º lugar' : 'Título do último lugar'}
+    >
+      <span aria-hidden>{first ? '👑' : '🐢'}</span>
+      {entry.title}
+    </span>
+  )
+}
+
 function Streak({ value }: { value: number }) {
   return (
     <span className="whitespace-nowrap text-sm text-slate-500" title="Ofensiva atual">
@@ -53,6 +76,7 @@ function PodiumCard({ entry }: { entry: RankingEntry }) {
     >
       <span className="text-4xl" aria-label={`${entry.position}º lugar`}>{medals[index]}</span>
       <span className="font-semibold">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+      <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
       <span className="text-2xl font-bold">{formatMinutes(entry.minutes)}</span>
       <span className={entry.isCurrentUser ? 'text-sm text-white/90' : ''}>
         {entry.isCurrentUser ? `🔥 ${entry.currentStreak} dias` : <Streak value={entry.currentStreak} />}
@@ -71,7 +95,10 @@ function ListRow({ entry }: { entry: RankingEntry }) {
       aria-current={entry.isCurrentUser ? 'true' : undefined}
     >
       <span className="w-8 text-center font-bold">{entry.position}º</span>
-      <span className="flex-1 font-medium">{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+      <span className="flex flex-1 flex-wrap items-center gap-2 font-medium">
+        <span>{entry.name}{entry.isCurrentUser && ' (você)'}</span>
+        <TitleBadge entry={entry} onGradient={entry.isCurrentUser} />
+      </span>
       <span className="font-semibold">{formatMinutes(entry.minutes)}</span>
       {entry.isCurrentUser ? <span className="text-sm">🔥 {entry.currentStreak}</span> : <Streak value={entry.currentStreak} />}
     </li>
@@ -93,6 +120,7 @@ function useSlowFlag(loading: boolean, ms = 4000): boolean {
 }
 
 export default function RankingPage() {
+  const { user } = useAuth()
   const [period, setPeriod] = useState<RankingPeriod>('WEEK')
   const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period])
   const slow = useSlowFlag(loading)
@@ -112,6 +140,20 @@ export default function RankingPage() {
           {p.label}
         </button>
       ))}
+    </div>
+  )
+
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2">
+      {selector}
+      {user?.admin && (
+        <Link
+          to="/ranking/gerenciar"
+          className="rounded-xl px-3 py-2 text-sm font-medium text-brand-link ring-1 ring-slate-200 hover:bg-slate-100"
+        >
+          ⚙️ Gerenciar
+        </Link>
+      )}
     </div>
   )
 
@@ -142,6 +184,11 @@ export default function RankingPage() {
     const message = motivation(data)
     content = (
       <div className="space-y-6">
+        {!data.me && (
+          <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-slate-600">
+            Você não está participando deste ranking no momento.
+          </p>
+        )}
         {message && (
           <p className="rounded-xl bg-brand-50 px-4 py-3 text-center font-medium text-brand-link">{message}</p>
         )}
@@ -158,7 +205,7 @@ export default function RankingPage() {
   }
 
   return (
-    <Page title="Ranking" subtitle={subtitle} actions={selector}>
+    <Page title="Ranking" subtitle={subtitle} actions={actions}>
       {content}
     </Page>
   )
