@@ -31,17 +31,20 @@ public class StudyLogService {
     private final StudyLogRepository studyLogRepository;
     private final GoalService goalService;
     private final GamificationService gamificationService;
+    private final ScheduleService scheduleService;
     private final CurrentUserProvider currentUser;
     private final Clock clock;
 
     public StudyLogService(StudyLogRepository studyLogRepository,
                            GoalService goalService,
                            GamificationService gamificationService,
+                           ScheduleService scheduleService,
                            CurrentUserProvider currentUser,
                            Clock clock) {
         this.studyLogRepository = studyLogRepository;
         this.goalService = goalService;
         this.gamificationService = gamificationService;
+        this.scheduleService = scheduleService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -78,6 +81,11 @@ public class StudyLogService {
                 streakIncreased,
                 streakAfter,
                 newAchievements.size());
+        // Cronograma sequencial: estudou a materia da vez, a fila anda.
+        String nextSubject = scheduleService.onStudyLogged(userId, goal).orElse(null);
+        if (nextSubject != null) {
+            message = message + " Próxima matéria do cronograma: " + nextSubject + ".";
+        }
 
         return new StudyLogCreatedResponseDTO(
                 StudyLogResponseDTO.from(log),

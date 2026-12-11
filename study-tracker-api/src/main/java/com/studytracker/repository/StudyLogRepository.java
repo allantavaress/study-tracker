@@ -92,6 +92,9 @@ public interface StudyLogRepository extends JpaRepository<StudyLog, Long>, JpaSp
     @EntityGraph(attributePaths = "goal")
     List<StudyLog> findByGoalUserIdOrderByStudyDateAscIdAsc(Long userId);
 
+    @EntityGraph(attributePaths = "goal")
+    List<StudyLog> findByGoalUserIdAndStudyDateBetween(Long userId, LocalDate start, LocalDate end);
+
     @Override
     @EntityGraph(attributePaths = "goal")
     Page<StudyLog> findAll(Specification<StudyLog> spec, Pageable pageable);

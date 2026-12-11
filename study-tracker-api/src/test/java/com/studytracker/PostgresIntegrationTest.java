@@ -3,6 +3,7 @@ package com.studytracker;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -96,6 +97,22 @@ class PostgresIntegrationTest {
         mvc.perform(get("/api/study-logs").param("category", "banco").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
+
+        // Cronograma (V5): grava, substitui (orphanRemoval) e le de volta no PostgreSQL real
+        mvc.perform(put("/api/schedule").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mode\":\"SEQUENCIAL\",\"items\":[{\"subject\":\"Banco\",\"goalId\":%d},{\"subject\":\"Redes\"}]}"
+                                .formatted(goalId)))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/schedule").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mode\":\"SEMANAL\",\"items\":[{\"subject\":\"Banco\",\"goalId\":%d,\"dayOfWeek\":1}]}"
+                                .formatted(goalId)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/schedule").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.week.length()").value(7));
 
         mvc.perform(get("/api/export").param("format", "csv").param("type", "logs")
                         .header(HttpHeaders.AUTHORIZATION, token))

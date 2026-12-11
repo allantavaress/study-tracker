@@ -41,6 +41,7 @@ deploy/              Colocar no ar: Docker Compose com PostgreSQL, API, Caddy (H
 ## Recursos
 
 - Metas (horas, questões ou capítulos), registro de sessões, histórico com filtros, progresso automático.
+- **Cronograma (opcional)** em dois modos: **dias fixos** (segunda Matemática, terça Português… com a semana mostrando o que foi feito e o que ficou para trás) ou **sequencial** (uma fila sem dia marcado: a matéria da vez só muda quando você registra um estudo dela, ou pula). O dashboard mostra o que estudar hoje.
 - Ofensiva (dias seguidos), recorde, conquistas e **aviso de ofensiva em risco** (faixa no dashboard e lembrete à noite, a partir das 19h, se o app estiver aberto).
 - **Mapa de calor** dos últimos 12 meses no dashboard (cor pela quantidade estudada no dia).
 - **Cronômetro / Pomodoro** (25/5/15 min, pausa longa a cada 4, tempos ajustáveis): sobrevive a recarregar a página, mostra o tempo no título da aba, toca um som e notifica no fim de cada fase; "Concluir e registrar" abre o registro com a duração preenchida.
@@ -87,7 +88,7 @@ cd study-tracker-api
 mvn spring-boot:run
 ```
 - Swagger UI: http://localhost:8080/swagger-ui.html
-- As migrations `V1` (tabelas), `V2` (usuário do seed + 8 conquistas) e `V3` (senha dos usuários) rodam sozinhas ao subir.
+- As migrations `V1` (tabelas), `V2` (usuário do seed + 8 conquistas), `V3` (senha dos usuários), `V4` (acentos das conquistas) e `V5` (cronograma) rodam sozinhas ao subir.
 - Configuração por variáveis de ambiente: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `CORS_ORIGINS`, `STREAK_MIN_MINUTES` (padrão 15), `JWT_SECRET`, `JWT_EXPIRATION_HOURS` (padrão 168 = 7 dias), `REGISTRATION_ENABLED` (padrão `true`), `AUTH_MAX_FAILED_ATTEMPTS` (5), `AUTH_LOCKOUT_MINUTES` (15).
 - Testes: `mvn test` (unitários + testes ponta a ponta com as migrations reais em H2 modo PostgreSQL, incluindo cadastro, login, troca de senha, backup/restauração, mapa de calor, ranking e isolamento de dados entre usuários). Um dos testes sobe um **PostgreSQL 16 de verdade embutido** (sem Docker) e roda as migrations nele.
 
