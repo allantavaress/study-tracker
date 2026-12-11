@@ -27,6 +27,13 @@ management:
     health:
       show-details: never
 
+sentry:
+  # Avisos de erro: crie um projeto gratis em sentry.io e defina SENTRY_DSN (sem ele, fica desligado)
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:production}
+  send-default-pii: false
+  traces-sample-rate: 0
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -54,6 +61,15 @@ app:
     # Lembretes (fuso app.zone): materia do dia no cronograma e ofensiva que acaba hoje
     schedule-cron: "0 0 8 * * *"
     streak-cron: "0 0 20 * * *"
+    # Resumo da semana (domingo a noite) para os participantes do ranking
+    weekly-cron: "0 0 20 * * SUN"
+  # Endereco do site (links nos e-mails). Sem ele, usa o primeiro de CORS_ORIGINS.
+  frontend-url: ${FRONTEND_URL:}
+  mail:
+    # "Esqueci minha senha" por e-mail via Resend (resend.com, gratis ate 3 mil/mes).
+    # Sem os dois, a opcao nao aparece no login.
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${MAIL_FROM:}
   admin:
     # E-mails (separados por virgula) de quem pode gerenciar o ranking: participantes e titulos.
     emails: ${ADMIN_EMAILS:}

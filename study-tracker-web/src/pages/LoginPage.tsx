@@ -14,11 +14,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [registrationEnabled, setRegistrationEnabled] = useState(true)
+  const [resetEnabled, setResetEnabled] = useState(false)
 
   useEffect(() => {
     authService
       .getConfig()
-      .then((config) => setRegistrationEnabled(config.registrationEnabled))
+      .then((config) => {
+        setRegistrationEnabled(config.registrationEnabled)
+        setResetEnabled(Boolean(config.passwordResetEnabled))
+      })
       .catch(() => undefined)
   }, [])
 
@@ -80,7 +84,14 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="login-password" className={labelClass}>Senha</label>
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor="login-password" className={labelClass}>Senha</label>
+            {resetEnabled && (
+              <Link to="/esqueci-senha" className="text-xs font-medium text-brand-link hover:underline">
+                Esqueci minha senha
+              </Link>
+            )}
+          </div>
           <PasswordInput
             id="login-password"
             autoComplete="current-password"

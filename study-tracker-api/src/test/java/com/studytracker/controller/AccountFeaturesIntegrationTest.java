@@ -191,7 +191,9 @@ class AccountFeaturesIntegrationTest {
                 .andExpect(jsonPath("$.items[1].goalId").doesNotExist());
 
         // Substituir com um backup sem cronograma (formato antigo) mantem o cronograma atual
-        String oldFormat = backup.replaceAll(",\"schedule\":\\{.*}}$", "}");
+        com.fasterxml.jackson.databind.node.ObjectNode tree = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.readTree(backup);
+        tree.remove("schedule");
+        String oldFormat = objectMapper.writeValueAsString(tree);
         assertThat(oldFormat).doesNotContain("\"schedule\"");
         mvc.perform(auth(post("/api/import"), bob).param("replace", "true").content(oldFormat))
                 .andExpect(status().isOk())

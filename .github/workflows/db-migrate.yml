@@ -1,0 +1,52 @@
+# Copia o banco inteiro de um PostgreSQL para outro (ex.: Render -> Neon), sem passar pelo seu computador.
+# Roda só quando você manda (Actions > "Migrar banco" > Run workflow) e só com a confirmação digitada.
+# Secrets necessários: OLD_DATABASE_URL e NEW_DATABASE_URL (formato postgresql://usuario:senha@host:5432/banco).
+# Passo a passo completo em docs/MIGRAR_BANCO.md.
+name: Migrar banco
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Digite MIGRAR para confirmar (o banco novo deve estar vazio)'
+        required: true
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.confirm == 'MIGRAR' }}
+    steps:
+      - name: Conferir secrets
+        env:
+          OLD_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          if [ -z "$OLD_DATABASE_URL" ] || [ -z "$NEW_DATABASE_URL" ]; then
+            echo "::error::Crie os secrets OLD_DATABASE_URL e NEW_DATABASE_URL (veja docs/MIGRAR_BANCO.md)."
+            exit 1
+          fi
+
+      - name: Copiar (pg_dump | psql)
+        env:
+          OLD_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          set -o pipefail
+          # O banco novo precisa estar vazio: se ja tem tabelas, para antes de mexer
+          tables=$(docker run --rm -e URL="$NEW_DATABASE_URL" postgres:17 \
+            sh -c 'psql "$URL" -tAc "select count(*) from information_schema.tables where table_schema = '\''public'\''"')
+          if [ "$tables" != "0" ]; then
+            echo "::error::O banco novo já tem $tables tabela(s). Use um banco vazio."
+            exit 1
+          fi
+          docker run --rm -e OLD="$OLD_DATABASE_URL" -e NEW="$NEW_DATABASE_URL" postgres:17 \
+            sh -c 'pg_dump --no-owner --no-acl "$OLD" | psql -v ON_ERROR_STOP=1 -q "$NEW"'
+
+      - name: Conferir contagens
+        env:
+          OLD_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          q="select (select count(*) from users) as usuarios, (select count(*) from goals) as metas, (select count(*) from study_logs) as registros"
+          echo "Antigo:"; docker run --rm -e URL="$OLD_DATABASE_URL" -e Q="$q" postgres:17 sh -c 'psql "$URL" -c "$Q"'
+          echo "Novo:";   docker run --rm -e URL="$NEW_DATABASE_URL" -e Q="$q" postgres:17 sh -c 'psql "$URL" -c "$Q"'

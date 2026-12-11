@@ -4,11 +4,14 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../context/AppContext'
 import { rankingService } from '../services/rankingService'
+import { socialService } from '../services/socialService'
 import type { HallOfFame, Ranking } from '../types'
 import RankingPage from './RankingPage'
 
 vi.mock('../services/rankingService', () => ({ rankingService: { getRanking: vi.fn(), getHallOfFame: vi.fn() } }))
 const mocked = vi.mocked(rankingService)
+vi.mock('../services/socialService', () => ({ socialService: { challenges: vi.fn(), reactions: vi.fn(), react: vi.fn() } }))
+const social = vi.mocked(socialService)
 
 let currentUser: { id: number; name: string; email: string; admin?: boolean } | null = null
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: currentUser }) }))
@@ -58,6 +61,8 @@ function renderPage() {
 beforeEach(() => {
   vi.resetAllMocks()
   mocked.getHallOfFame.mockResolvedValue({ firstTitle: null, lastTitle: null, weeks: [], standings: [] })
+  social.challenges.mockResolvedValue({ from: '2026-12-07', to: '2026-12-13', items: [] })
+  social.reactions.mockResolvedValue({ from: '2026-12-07', to: '2026-12-13', emojis: ['🔥', '👏', '😂', '💪'], items: [] })
   currentUser = { id: 2, name: 'Allan', email: 'allan@example.com', admin: false }
 })
 
@@ -144,6 +149,56 @@ describe('RankingPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mês' }))
     expect(mocked.getRanking).toHaveBeenLastCalledWith('MONTH')
     expect(await screen.findByText('De 01/12/2026 a 31/12/2026')).toBeInTheDocument()
+  })
+
+  it('mostra desafio, selo de quem cumpriu, reações e link para o perfil', async () => {
+    mocked.getRanking.mockResolvedValue(ranking)
+    social.challenges.mockResolvedValue({
+      from: '2026-12-07',
+      to: '2026-12-13',
+      items: [
+        {
+          id: 1,
+          title: '100 questões',
+          metric: 'QUESTIONS',
+          target: 100,
+          myValue: 40,
+          myDone: false,
+          completedCount: 1,
+          participants: [
+            { userId: 4, name: 'Jonas Emanuel', value: 120, done: true, isCurrentUser: false },
+            { userId: 2, name: 'Allan', value: 40, done: false, isCurrentUser: true },
+          ],
+        },
+      ],
+    })
+    social.reactions.mockResolvedValue({
+      from: '2026-12-07',
+      to: '2026-12-13',
+      emojis: ['🔥', '👏', '😂', '💪'],
+      items: [{ userId: 4, counts: { '🔥': 2 }, mine: [] }],
+    })
+    social.react.mockResolvedValue({
+      from: '2026-12-07',
+      to: '2026-12-13',
+      emojis: ['🔥', '👏', '😂', '💪'],
+      items: [{ userId: 4, counts: { '🔥': 3 }, mine: ['🔥'] }],
+    })
+    renderPage()
+
+    expect(await screen.findByText('🎯 100 questões')).toBeInTheDocument()
+    expect(screen.getByText(/faltam 60 questões/)).toBeInTheDocument()
+    const jonas = (await screen.findAllByTestId('podium-entry'))[0]!
+    expect(within(jonas).getByTestId('challenge-seal')).toBeInTheDocument()
+    expect(within(jonas).getByRole('link', { name: 'Jonas Emanuel' })).toHaveAttribute('href', '/ranking/pessoa/4')
+
+    await userEvent.click(within(jonas).getByRole('button', { name: /Dar 🔥 para Jonas Emanuel/ }))
+    expect(social.react).toHaveBeenCalledWith(4, '🔥')
+    expect(await within(jonas).findByRole('button', { name: /Tirar 🔥/ })).toHaveAttribute('aria-pressed', 'true')
+
+    // Ninguém reage a si mesmo
+    const me = screen.getAllByTestId('podium-entry')[1]!
+    expect(within(me).queryByRole('button', { name: /🔥/ })).not.toBeInTheDocument()
   })
 
   it('estado carregando', () => {

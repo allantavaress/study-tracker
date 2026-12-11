@@ -2,6 +2,7 @@ package com.studytracker.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.studytracker.dto.request.ImportRequestDTO;
+import com.studytracker.dto.request.MockExamRequestDTO;
+import com.studytracker.entity.MockExam;
+import com.studytracker.repository.MockExamRepository;
 import com.studytracker.dto.request.ScheduleBackupDTO;
 import com.studytracker.enums.ScheduleMode;
 import com.studytracker.dto.response.AchievementResponseDTO;
@@ -39,6 +43,7 @@ public class ImportService {
     private final GoalService goalService;
     private final GamificationService gamificationService;
     private final ScheduleService scheduleService;
+    private final MockExamRepository mockExamRepository;
     private final CurrentUserProvider currentUser;
     private final Clock clock;
 
@@ -48,6 +53,7 @@ public class ImportService {
                          GoalService goalService,
                          GamificationService gamificationService,
                          ScheduleService scheduleService,
+                         MockExamRepository mockExamRepository,
                          CurrentUserProvider currentUser,
                          Clock clock) {
         this.goalRepository = goalRepository;
@@ -56,6 +62,7 @@ public class ImportService {
         this.goalService = goalService;
         this.gamificationService = gamificationService;
         this.scheduleService = scheduleService;
+        this.mockExamRepository = mockExamRepository;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -121,6 +128,24 @@ public class ImportService {
         boolean scheduleImported = backup.schedule() != null;
         if (scheduleImported) {
             scheduleService.restore(userId, backup.schedule(), goalsByBackupId);
+        }
+
+        if (backup.mockExams() != null) {
+            mockExamRepository.deleteByUserId(userId);
+            mockExamRepository.flush();
+            for (MockExamRequestDTO item : backup.mockExams()) {
+                if (item.correctAnswers() > item.totalQuestions()) continue;
+                MockExam exam = new MockExam();
+                exam.setUserId(userId);
+                exam.setTitle(item.title().trim());
+                exam.setExamDate(item.examDate());
+                exam.setTotalQuestions(item.totalQuestions());
+                exam.setCorrectAnswers(item.correctAnswers());
+                exam.setDurationMinutes(item.durationMinutes());
+                exam.setNotes(item.notes() == null || item.notes().isBlank() ? null : item.notes().trim());
+                exam.setCreatedAt(LocalDateTime.now(clock));
+                mockExamRepository.save(exam);
+            }
         }
 
         return new ImportResultDTO(goalsByBackupId.size(), logs.size(), scheduleImported, unlocked);

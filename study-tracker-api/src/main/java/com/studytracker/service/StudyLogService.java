@@ -33,6 +33,7 @@ public class StudyLogService {
     private final GamificationService gamificationService;
     private final ScheduleService scheduleService;
     private final RankingNotifier rankingNotifier;
+    private final ChallengeService challengeService;
     private final CurrentUserProvider currentUser;
     private final Clock clock;
 
@@ -41,6 +42,7 @@ public class StudyLogService {
                            GamificationService gamificationService,
                            ScheduleService scheduleService,
                            RankingNotifier rankingNotifier,
+                           ChallengeService challengeService,
                            CurrentUserProvider currentUser,
                            Clock clock) {
         this.studyLogRepository = studyLogRepository;
@@ -48,6 +50,7 @@ public class StudyLogService {
         this.gamificationService = gamificationService;
         this.scheduleService = scheduleService;
         this.rankingNotifier = rankingNotifier;
+        this.challengeService = challengeService;
         this.currentUser = currentUser;
         this.clock = clock;
     }
@@ -86,6 +89,8 @@ public class StudyLogService {
                 newAchievements.size());
         // Ranking: avisa quem foi ultrapassado e se o grupo bateu a meta da semana
         rankingNotifier.onStudyLogged(userId, log.getStudyDate(), log.getDurationMinutes());
+        challengeService.onStudyLogged(userId, log.getStudyDate(), log.getDurationMinutes(),
+                log.getQuestionsDone() == null ? 0 : log.getQuestionsDone());
         // Cronograma sequencial: estudou a materia da vez, a fila anda.
         String nextSubject = scheduleService.onStudyLogged(userId, goal).orElse(null);
         if (nextSubject != null) {

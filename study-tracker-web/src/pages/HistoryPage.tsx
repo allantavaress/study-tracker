@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { getErrorMessage } from '../api/apiClient'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { inputClass, labelClass, secondaryButtonClass } from '../components/common/Modal'
+import { Link } from 'react-router-dom'
+import EvolutionSection from '../components/charts/EvolutionSection'
 import { Page } from '../components/layout/PageContainer'
 import { useApp } from '../context/AppContext'
 import { useApiData } from '../hooks'
@@ -91,6 +93,9 @@ export default function HistoryPage() {
       subtitle="Consulte, filtre e exporte suas sessões de estudo."
       actions={
         <>
+          <Link to="/relatorio" className={secondaryButtonClass}>
+            🖨️ Relatório (PDF)
+          </Link>
           <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={() => exportData('json')}>
             Exportar JSON
           </button>
@@ -103,6 +108,8 @@ export default function HistoryPage() {
         </>
       }
     >
+      <EvolutionSection />
+
       <div className="mb-6 grid grid-cols-1 gap-4 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label className={labelClass} htmlFor="f-goal">Meta</label>

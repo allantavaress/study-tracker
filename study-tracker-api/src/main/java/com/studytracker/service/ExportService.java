@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.studytracker.dto.response.ExportDTO;
+import com.studytracker.dto.response.MockExamDTO;
+import com.studytracker.repository.MockExamRepository;
 import com.studytracker.dto.response.GoalResponseDTO;
 import com.studytracker.dto.response.StudyLogResponseDTO;
 import com.studytracker.repository.GoalRepository;
@@ -20,15 +22,18 @@ public class ExportService {
     private final GoalRepository goalRepository;
     private final StudyLogRepository studyLogRepository;
     private final ScheduleService scheduleService;
+    private final MockExamRepository mockExamRepository;
     private final CurrentUserProvider currentUser;
 
     public ExportService(GoalRepository goalRepository,
                          StudyLogRepository studyLogRepository,
                          ScheduleService scheduleService,
+                         MockExamRepository mockExamRepository,
                          CurrentUserProvider currentUser) {
         this.goalRepository = goalRepository;
         this.studyLogRepository = studyLogRepository;
         this.scheduleService = scheduleService;
+        this.mockExamRepository = mockExamRepository;
         this.currentUser = currentUser;
     }
 
@@ -39,7 +44,9 @@ public class ExportService {
                 .stream().map(GoalResponseDTO::from).toList();
         List<StudyLogResponseDTO> logs = studyLogRepository.findByGoalUserIdOrderByStudyDateAscIdAsc(userId)
                 .stream().map(StudyLogResponseDTO::from).toList();
-        return new ExportDTO(LocalDateTime.now(), goals, logs, scheduleService.exportBackup(userId));
+        List<MockExamDTO> exams = mockExamRepository.findByUserIdOrderByExamDateAscIdAsc(userId)
+                .stream().map(MockExamDTO::from).toList();
+        return new ExportDTO(LocalDateTime.now(), goals, logs, scheduleService.exportBackup(userId), exams);
     }
 
     public String goalsToCsv(List<GoalResponseDTO> goals) {

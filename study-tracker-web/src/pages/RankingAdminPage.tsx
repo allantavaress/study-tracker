@@ -4,6 +4,7 @@ import { getErrorMessage } from '../api/apiClient'
 import { inputClass, labelClass, primaryButtonClass } from '../components/common/Modal'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { Page } from '../components/layout/PageContainer'
+import ChallengesAdminCard from '../components/ranking/ChallengesAdminCard'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useApiData } from '../hooks'
@@ -284,13 +285,14 @@ export default function RankingAdminPage() {
       <div className="space-y-6">
         <TitlesCard data={current} onSaved={setCurrent} />
         <GroupGoalCard data={current} onSaved={setCurrent} />
+        <ChallengesAdminCard />
         <MembersCard data={current} onSaved={setCurrent} />
       </div>
     )
   }
 
   return (
-    <Page title="Gerenciar ranking" subtitle="Títulos, meta do grupo e participantes" actions={backLink}>
+    <Page title="Gerenciar ranking" subtitle="Títulos, meta do grupo, desafios e participantes" actions={backLink}>
       {content}
     </Page>
   )

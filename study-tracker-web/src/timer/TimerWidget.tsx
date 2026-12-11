@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TOGGLE_TIMER_EVENT } from '../components/layout/KeyboardShortcuts'
 import { goalService } from '../services/goalService'
 import type { Goal } from '../types'
 import { formatMinutes } from '../utils/formatters'
@@ -24,6 +25,13 @@ export default function TimerWidget() {
   const active = hasProgress(state, now)
   const isBreak = state.phase !== 'focus'
   const clock = formatClock(displayMs(state, now, settings))
+
+  // Atalho T (KeyboardShortcuts)
+  useEffect(() => {
+    const toggle = () => setOpen((v) => !v)
+    window.addEventListener(TOGGLE_TIMER_EVENT, toggle)
+    return () => window.removeEventListener(TOGGLE_TIMER_EVENT, toggle)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -179,7 +187,7 @@ function TimerPanel({ onClose }: { onClose: () => void }) {
             }}
             disabled={focusMs < 1000}
           >
-            Concluir e registrar ({formatMinutes(focusMinutesToLog(state, now))})
+            Concluir e registrar ({formatMinutes(Math.max(1, focusMinutesToLog(state, now) - timer.loggedMinutes))})
           </button>
           <button
             type="button"
@@ -203,7 +211,15 @@ function TimerPanel({ onClose }: { onClose: () => void }) {
           >
             {showSettings ? 'Ocultar ajustes' : `⚙️ Ajustes (${settings.focusMinutes}/${settings.shortBreakMinutes}/${settings.longBreakMinutes} min)`}
           </button>
-          {showSettings && <SettingsForm settings={settings} onSave={timer.updateSettings} />}
+          {showSettings && (
+            <>
+              <SettingsForm settings={settings} onSave={timer.updateSettings} />
+              <label className="mt-3 flex items-center gap-2 text-xs text-slate-600">
+                <input type="checkbox" checked={timer.autoLog} onChange={(e) => timer.setAutoLog(e.target.checked)} />
+                Abrir o registro sozinho ao fim de cada foco
+              </label>
+            </>
+          )}
         </div>
       )}
     </section>
