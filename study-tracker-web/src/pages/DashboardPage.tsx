@@ -6,6 +6,7 @@ import GoalProgressCard from '../components/dashboard/GoalProgressCard'
 import StreakCard from '../components/dashboard/StreakCard'
 import StudyHeatmap from '../components/dashboard/StudyHeatmap'
 import SummaryCards from '../components/dashboard/SummaryCards'
+import TodayScheduleCard from '../components/schedule/TodayScheduleCard'
 import { Page } from '../components/layout/PageContainer'
 import { useApp } from '../context/AppContext'
 import { useApiData } from '../hooks'
@@ -39,6 +40,8 @@ export default function DashboardPage() {
           </button>
         </div>
       )}
+
+      <TodayScheduleCard />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StreakCard currentStreak={data.currentStreak} longestStreak={data.longestStreak} />

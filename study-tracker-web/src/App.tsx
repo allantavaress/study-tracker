@@ -11,6 +11,7 @@ import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import RankingPage from './pages/RankingPage'
 import RegisterPage from './pages/RegisterPage'
+import SchedulePage from './pages/SchedulePage'
 import { TimerProvider } from './timer/TimerContext'
 
 /** Rotas da aplicacao: login/cadastro publicos, o resto exige usuario autenticado. */
@@ -36,6 +37,7 @@ export default function App() {
             >
               <Route index element={<DashboardPage />} />
               <Route path="metas" element={<GoalsPage />} />
+              <Route path="cronograma" element={<SchedulePage />} />
               <Route path="historico" element={<HistoryPage />} />
               <Route path="conquistas" element={<AchievementsPage />} />
               <Route path="ranking" element={<RankingPage />} />

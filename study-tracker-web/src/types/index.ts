@@ -175,3 +175,53 @@ export interface Ranking {
   /** Situacao do usuario logado; gapToNext = minutos ate quem esta logo acima */
   me: { position: number; minutes: number; gapToNext: number; gapToLeader: number } | null
 }
+
+/** SEMANAL: cada matéria tem dia fixo. SEQUENCIAL: fila sem dia fixo, a matéria da vez só muda quando é estudada. */
+export type ScheduleMode = 'SEMANAL' | 'SEQUENCIAL'
+
+export interface ScheduleItem {
+  id: number
+  position: number
+  subject: string
+  goalId: number | null
+  goalTitle: string | null
+  /** 1 = segunda ... 7 = domingo; null no sequencial */
+  dayOfWeek: number | null
+}
+
+export interface ScheduleEntry {
+  itemId: number
+  subject: string
+  goalId: number | null
+  /** Há sessão registrada no dia que corresponde a esta matéria */
+  done: boolean
+}
+
+export interface ScheduleDay {
+  date: string
+  dayOfWeek: number
+  entries: ScheduleEntry[]
+}
+
+export interface Schedule {
+  mode: ScheduleMode
+  today: string
+  items: ScheduleItem[]
+  /** SEMANAL: matérias de hoje; SEQUENCIAL: a matéria da vez */
+  todayItems: ScheduleEntry[]
+  /** Só no SEMANAL: segunda a domingo da semana atual */
+  week: ScheduleDay[]
+  currentPosition: number | null
+  completedCycles: number | null
+}
+
+export interface ScheduleItemRequest {
+  subject: string
+  goalId: number | null
+  dayOfWeek: number | null
+}
+
+export interface ScheduleRequest {
+  mode: ScheduleMode
+  items: ScheduleItemRequest[]
+}

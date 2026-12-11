@@ -5,8 +5,9 @@ import ThemeToggle from './ThemeToggle'
 import UserMenu from './UserMenu'
 
 const links = [
-  { to: '/', label: 'Dashboard', end: true },
+  { to: '/', label: 'Dashboard', mobileLabel: 'Início', end: true },
   { to: '/metas', label: 'Metas' },
+  { to: '/cronograma', label: 'Cronograma' },
   { to: '/historico', label: 'Histórico' },
   { to: '/conquistas', label: 'Conquistas' },
   { to: '/ranking', label: 'Ranking' },
@@ -70,12 +71,12 @@ export default function Navbar() {
             to={link.to}
             end={link.end}
             className={({ isActive }) =>
-              `flex-1 py-3 text-center text-xs font-medium ${
+              `min-w-0 flex-1 px-0.5 py-3 text-center text-[11px] font-medium tracking-tight ${
                 isActive ? 'text-brand-link' : 'text-slate-500'
               }`
             }
           >
-            {link.label}
+            {link.mobileLabel ?? link.label}
           </NavLink>
         ))}
       </nav>
