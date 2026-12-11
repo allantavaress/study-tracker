@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingState } from '../components/common/StateViews'
 import { Page } from '../components/layout/PageContainer'
 import { useApiData } from '../hooks'
@@ -78,24 +78,10 @@ function ListRow({ entry }: { entry: RankingEntry }) {
   )
 }
 
-/** Aviso quando a API demora (o Render dorme apos ~15 min sem uso). */
-function useSlowFlag(loading: boolean, ms = 4000): boolean {
-  const [slow, setSlow] = useState(false)
-  useEffect(() => {
-    if (!loading) {
-      setSlow(false)
-      return
-    }
-    const id = setTimeout(() => setSlow(true), ms)
-    return () => clearTimeout(id)
-  }, [loading, ms])
-  return slow
-}
-
 export default function RankingPage() {
   const [period, setPeriod] = useState<RankingPeriod>('WEEK')
+  // Servidor dormindo: o aviso global (ServerWakeBanner) cuida disso
   const { data, loading, error, reload } = useApiData(() => rankingService.getRanking(period), [period])
-  const slow = useSlowFlag(loading)
 
   const selector = (
     <div role="group" aria-label="Período" className="inline-flex rounded-xl bg-slate-100 p-1">
@@ -122,16 +108,7 @@ export default function RankingPage() {
 
   let content
   if (loading && (!data || data.period !== period)) {
-    content = (
-      <>
-        <LoadingState label="Carregando ranking…" />
-        {slow && (
-          <p className="text-center text-sm text-slate-500">
-            O servidor está acordando, isso pode levar até um minuto…
-          </p>
-        )}
-      </>
-    )
+    content = <LoadingState label="Carregando ranking…" />
   } else if (error && !data) {
     content = <ErrorState message={error} onRetry={reload} />
   } else if (!data || data.entries.length === 0) {
