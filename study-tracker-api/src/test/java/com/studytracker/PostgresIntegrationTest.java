@@ -127,6 +127,30 @@ class PostgresIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true));
 
+        // V10: revisoes, simulados, desafios, reacoes, perfil e graficos no PostgreSQL real
+        long userId = objectMapper.readTree(registered.getResponse().getContentAsString()).get("user").get("id").asLong();
+        long logId = objectMapper.readTree(mvc.perform(get("/api/study-logs").header(HttpHeaders.AUTHORIZATION, token))
+                .andReturn().getResponse().getContentAsString()).get("content").get(0).get("id").asLong();
+        mvc.perform(post("/api/reviews/from-log/" + logId).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upcoming.length()").value(3));
+        mvc.perform(post("/api/mock-exams").header(HttpHeaders.AUTHORIZATION, token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Simulado PG\",\"examDate\":\"%s\",\"totalQuestions\":40,\"correctAnswers\":30}".formatted(today)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.percentage").value(75.0));
+        mvc.perform(get("/api/stats/overview").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalMinutes").value(120))
+                .andExpect(jsonPath("$.accuracy").value(80.0));
+        mvc.perform(get("/api/challenges").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
+        mvc.perform(get("/api/ranking/reactions").header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isOk());
+        mvc.perform(get("/api/ranking/users/" + userId + "/profile").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalMinutes").value(120));
+        mvc.perform(get("/api/auth/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passwordResetEnabled").value(false));
+
         mvc.perform(get("/api/export").param("format", "csv").param("type", "logs")
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());

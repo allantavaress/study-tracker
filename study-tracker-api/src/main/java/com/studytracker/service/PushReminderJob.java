@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.studytracker.dto.response.ScheduleResponseDTO;
 import com.studytracker.repository.PushSubscriptionRepository;
+import com.studytracker.repository.ReviewRepository;
 import com.studytracker.repository.StudyLogRepository;
 
 /**
@@ -29,6 +30,7 @@ public class PushReminderJob {
     private final StudyLogRepository studyLogRepository;
     private final GamificationService gamificationService;
     private final PushService pushService;
+    private final ReviewRepository reviewRepository;
     private final Clock clock;
     private final int minStreakMinutes;
 
@@ -37,6 +39,7 @@ public class PushReminderJob {
                            StudyLogRepository studyLogRepository,
                            GamificationService gamificationService,
                            PushService pushService,
+                           ReviewRepository reviewRepository,
                            Clock clock,
                            @Value("${app.streak.min-minutes:15}") int minStreakMinutes) {
         this.subscriptions = subscriptions;
@@ -44,6 +47,7 @@ public class PushReminderJob {
         this.studyLogRepository = studyLogRepository;
         this.gamificationService = gamificationService;
         this.pushService = pushService;
+        this.reviewRepository = reviewRepository;
         this.clock = clock;
         this.minStreakMinutes = minStreakMinutes;
     }
@@ -56,6 +60,15 @@ public class PushReminderJob {
                         .ifPresent(message -> pushService.sendNow(userId, message));
             } catch (Exception e) {
                 log.warn("Lembrete do cronograma falhou para {}: {}", userId, e.toString());
+            }
+            try {
+                long due = reviewRepository.countByUserIdAndDoneAtIsNullAndDueDateLessThanEqual(userId, LocalDate.now(clock));
+                if (due > 0) {
+                    pushService.sendNow(userId, "🔁 Você tem %d %s para hoje. Revisar fixa o conteúdo!"
+                            .formatted(due, due == 1 ? "revisão" : "revisões"));
+                }
+            } catch (Exception e) {
+                log.warn("Lembrete de revisões falhou para {}: {}", userId, e.toString());
             }
         }
     }

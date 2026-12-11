@@ -10,5 +10,6 @@ public record ExportDTO(
         LocalDateTime exportedAt,
         List<GoalResponseDTO> goals,
         List<StudyLogResponseDTO> studyLogs,
-        ScheduleBackupDTO schedule) {
+        ScheduleBackupDTO schedule,
+        List<MockExamDTO> mockExams) {
 }

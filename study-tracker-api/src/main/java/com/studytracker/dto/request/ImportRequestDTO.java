@@ -33,7 +33,11 @@ public record ImportRequestDTO(
 
         /** Opcional: backups antigos (ou de quem nao tinha cronograma) nao tem; o cronograma atual fica como esta. */
         @Valid
-        ScheduleBackupDTO schedule) {
+        ScheduleBackupDTO schedule,
+
+        /** Opcional (backups antigos nao tem). Quando vem, substitui os simulados atuais. */
+        @Size(max = 5000, message = "O arquivo tem simulados demais (máximo 5000)")
+        List<@Valid @NotNull MockExamRequestDTO> mockExams) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record GoalItem(
