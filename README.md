@@ -89,7 +89,7 @@ mvn spring-boot:run
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - As migrations `V1` (tabelas), `V2` (usuário do seed + 8 conquistas) e `V3` (senha dos usuários) rodam sozinhas ao subir.
 - Configuração por variáveis de ambiente: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `CORS_ORIGINS`, `STREAK_MIN_MINUTES` (padrão 15), `JWT_SECRET`, `JWT_EXPIRATION_HOURS` (padrão 168 = 7 dias), `REGISTRATION_ENABLED` (padrão `true`), `AUTH_MAX_FAILED_ATTEMPTS` (5), `AUTH_LOCKOUT_MINUTES` (15).
-- Testes: `mvn test` (unitários + testes ponta a ponta com as migrations reais em H2 modo PostgreSQL, incluindo cadastro, login, troca de senha, backup/restauração, mapa de calor e isolamento de dados entre usuários). Um dos testes sobe um **PostgreSQL 16 de verdade embutido** (sem Docker) e roda as migrations nele.
+- Testes: `mvn test` (unitários + testes ponta a ponta com as migrations reais em H2 modo PostgreSQL, incluindo cadastro, login, troca de senha, backup/restauração, mapa de calor, ranking e isolamento de dados entre usuários). Um dos testes sobe um **PostgreSQL 16 de verdade embutido** (sem Docker) e roda as migrations nele.
 
 ## Contas e login
 
@@ -133,6 +133,7 @@ Públicas: `GET /api/auth/config`, `POST /api/auth/register`, `POST /api/auth/lo
 | GET | `/api/export` | `format=json`, ou `format=csv&type=logs\|goals` |
 | POST | `/api/import` | Restaura um backup JSON do export (`?replace=true` para substituir os dados atuais; sem isso responde 409 se já houver metas) |
 | GET | `/api/stats/heatmap` | Minutos estudados por dia (`?days=`, padrão 365, máx. 731) com nível de 0 a 4 |
+| GET | `/api/ranking` | Ranking entre os usuários (`?period=WEEK\|MONTH\|ALL`, padrão WEEK): só nome, minutos, ofensiva e posição |
 
 O `GET /api/dashboard` também devolve `streakAtRisk` (há ofensiva, mas ainda não se estudou hoje) e `minStreakMinutes`.
 

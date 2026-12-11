@@ -9,6 +9,7 @@ const links = [
   { to: '/metas', label: 'Metas' },
   { to: '/historico', label: 'Histórico' },
   { to: '/conquistas', label: 'Conquistas' },
+  { to: '/ranking', label: 'Ranking' },
 ]
 
 export default function Navbar() {

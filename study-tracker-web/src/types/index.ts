@@ -153,3 +153,25 @@ export interface ImportResult {
   studyLogsImported: number
   newAchievements: Achievement[]
 }
+
+export type RankingPeriod = 'WEEK' | 'MONTH' | 'ALL'
+
+export interface RankingEntry {
+  position: number
+  userId: number
+  name: string
+  minutes: number
+  currentStreak: number
+  isCurrentUser: boolean
+}
+
+export interface Ranking {
+  period: RankingPeriod
+  /** null no periodo ALL */
+  from: string | null
+  to: string | null
+  generatedAt: string
+  entries: RankingEntry[]
+  /** Situacao do usuario logado; gapToNext = minutos ate quem esta logo acima */
+  me: { position: number; minutes: number; gapToNext: number; gapToLeader: number } | null
+}
