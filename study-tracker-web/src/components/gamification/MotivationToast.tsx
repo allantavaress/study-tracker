@@ -4,7 +4,7 @@ import AchievementBadge from './AchievementBadge'
 
 export interface ToastData {
   id: number
-  variant: 'success' | 'celebrate' | 'error'
+  variant: 'success' | 'celebrate' | 'error' | 'reminder'
   message: string
   achievements?: Achievement[]
 }
@@ -18,16 +18,19 @@ const variantStyles: Record<ToastData['variant'], string> = {
   success: 'bg-surface ring-emerald-200 dark:ring-emerald-500/40',
   celebrate: 'bg-linear-to-br from-amber-50 to-surface ring-amber-300 dark:from-amber-400/15 dark:ring-amber-400/40',
   error: 'bg-surface ring-red-300 dark:ring-red-500/50',
+  reminder: 'bg-surface ring-brand-500/50',
 }
 
 const variantIcons: Record<ToastData['variant'], string> = {
   success: '✅',
   celebrate: '🎉',
   error: '⚠️',
+  reminder: '📅',
 }
 
 function Toast({ toast, onDismiss }: ToastProps) {
-  const duration = toast.variant === 'error' ? 7000 : toast.achievements?.length ? 9000 : 6000
+  const duration =
+    toast.variant === 'reminder' ? 10000 : toast.variant === 'error' ? 7000 : toast.achievements?.length ? 9000 : 6000
 
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(toast.id), duration)
