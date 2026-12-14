@@ -34,9 +34,25 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Aceita o endereço colado com espaços/quebras de linha, aspas ou o comando "psql" na frente
+          url="$(printf '%s' "$DATABASE_URL" | tr -d '\r\n' | sed -E "s/^[[:space:]]+//; s/[[:space:]]+$//; s/^psql[[:space:]]+//; s/^['\"]//; s/['\"]$//")"
+          case "$url" in
+            postgres://*|postgresql://*) ;;
+            jdbc:*)
+              echo "::error::DATABASE_URL começa com jdbc: (é o endereço do Spring). Use a connection string do Neon, que começa com postgresql:// e tem usuário e senha."
+              exit 1 ;;
+            *)
+              echo "::error::DATABASE_URL não começa com postgresql:// (tem ${#url} caracteres). Cole só a connection string do Neon, ex.: postgresql://usuario:senha@host/banco?sslmode=require"
+              exit 1 ;;
+          esac
+          case "$url" in
+            *@*) ;;
+            *) echo "::error::DATABASE_URL não tem usuário e senha (falta o trecho usuario:senha@). No Neon, use Show password antes de copiar."; exit 1 ;;
+          esac
+          export DATABASE_URL="$url"
           file="study_tracker_$(date -u +%Y-%m-%d).sql.gz.gpg"
           # pg_dump de versao igual ou maior que a do servidor
-          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges "$DATABASE_URL"' \
+          docker run --rm -e DATABASE_URL postgres:18 sh -c 'pg_dump --no-owner --no-privileges "$DATABASE_URL"' \
             | gzip \
             | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$file" 3<<<"$BACKUP_PASSPHRASE"
           test -s "$file"
