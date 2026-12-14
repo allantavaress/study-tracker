@@ -52,7 +52,7 @@ jobs:
           export DATABASE_URL="$url"
           file="study_tracker_$(date -u +%Y-%m-%d).sql.gz.gpg"
           # pg_dump de versao igual ou maior que a do servidor
-          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges "$DATABASE_URL"' \
+          docker run --rm -e DATABASE_URL postgres:18 sh -c 'pg_dump --no-owner --no-privileges "$DATABASE_URL"' \
             | gzip \
             | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$file" 3<<<"$BACKUP_PASSPHRASE"
           test -s "$file"

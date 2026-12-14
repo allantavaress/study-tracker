@@ -33,13 +33,13 @@ jobs:
         run: |
           set -o pipefail
           # O banco novo precisa estar vazio: se ja tem tabelas, para antes de mexer
-          tables=$(docker run --rm -e URL="$NEW_DATABASE_URL" postgres:17 \
+          tables=$(docker run --rm -e URL="$NEW_DATABASE_URL" postgres:18 \
             sh -c 'psql "$URL" -tAc "select count(*) from information_schema.tables where table_schema = '\''public'\''"')
           if [ "$tables" != "0" ]; then
             echo "::error::O banco novo já tem $tables tabela(s). Use um banco vazio."
             exit 1
           fi
-          docker run --rm -e OLD="$OLD_DATABASE_URL" -e NEW="$NEW_DATABASE_URL" postgres:17 \
+          docker run --rm -e OLD="$OLD_DATABASE_URL" -e NEW="$NEW_DATABASE_URL" postgres:18 \
             sh -c 'pg_dump --no-owner --no-acl "$OLD" | psql -v ON_ERROR_STOP=1 -q "$NEW"'
 
       - name: Conferir contagens
@@ -48,5 +48,5 @@ jobs:
           NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
         run: |
           q="select (select count(*) from users) as usuarios, (select count(*) from goals) as metas, (select count(*) from study_logs) as registros"
-          echo "Antigo:"; docker run --rm -e URL="$OLD_DATABASE_URL" -e Q="$q" postgres:17 sh -c 'psql "$URL" -c "$Q"'
-          echo "Novo:";   docker run --rm -e URL="$NEW_DATABASE_URL" -e Q="$q" postgres:17 sh -c 'psql "$URL" -c "$Q"'
+          echo "Antigo:"; docker run --rm -e URL="$OLD_DATABASE_URL" -e Q="$q" postgres:18 sh -c 'psql "$URL" -c "$Q"'
+          echo "Novo:";   docker run --rm -e URL="$NEW_DATABASE_URL" -e Q="$q" postgres:18 sh -c 'psql "$URL" -c "$Q"'
